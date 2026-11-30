@@ -1,0 +1,68 @@
+---
+# Reusable: lint GitLab CI YAML (duplicate keys + basic YAML).
+#
+# Caller example (Freya and other DataKnifeAI repos):
+#
+#   jobs:
+#     lint-gitlab-ci:
+#       uses: DataKnifeAI/github-workflows/.github/workflows/reusable-lint-gitlab-ci.yml@main
+#       with:
+#         path: .gitlab-ci.yml
+#
+# Prefer a local `.yamllint-gitlab-ci.yml` in the caller; otherwise the job
+# falls back to the shared copy on DataKnifeAI/github-workflows@main.
+name: Reusable lint GitLab CI
+
+on:
+  workflow_call:
+    inputs:
+      path:
+        description: >
+          GitLab CI YAML path(s) in the caller checkout. Space-separated for
+          multiple files (e.g. ".gitlab-ci.yml legacy/.gitlab-ci.yml").
+          Defaults cover the usual root file; pass common extras like
+          legacy/.gitlab-ci.yml or ci/.gitlab-ci.yml as needed.
+        required: false
+        type: string
+        default: .gitlab-ci.yml
+      config_path:
+        description: Path to yamllint config in the caller checkout
+        required: false
+        type: string
+        default: .yamllint-gitlab-ci.yml
+
+permissions:
+  contents: read
+
+jobs:
+  lint-gitlab-ci:
+    name: yamllint (GitLab CI)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout caller
+        uses: actions/checkout@v4
+
+      - name: Install yamllint
+        run: pipx install yamllint
+
+      - name: Duplicate-key + YAML lint
+        env:
+          CI_FILES: ${{ inputs.path }}
+          CONFIG_PATH: ${{ inputs.config_path }}
+        run: |
+          set -euo pipefail
+          if [ -f "$CONFIG_PATH" ]; then
+            CFG="$CONFIG_PATH"
+          else
+            echo "Local $CONFIG_PATH missing — fetching DataKnifeAI/github-workflows@main copy"
+            curl -fsSL \
+              "https://raw.githubusercontent.com/DataKnifeAI/github-workflows/main/.yamllint-gitlab-ci.yml" \
+              -o /tmp/yamllint-gitlab-ci.yml
+            CFG=/tmp/yamllint-gitlab-ci.yml
+          fi
+          # shellcheck disable=SC2086
+          for CI_FILE in $CI_FILES; do
+            test -f "$CI_FILE"
+            yamllint -c "$CFG" "$CI_FILE"
+            echo "OK: $CI_FILE (yamllint key-duplicates via $CFG)"
+          done

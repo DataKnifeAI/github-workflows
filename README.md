@@ -3,17 +3,35 @@
 ![Reusable GitHub Actions workflows](docs/assets/github-workflows-hero.jpg)
 
 
-Reusable **workflows** (`workflow_call`) and a **composite action** shared across DataKnife repositories (game server containers, GitLab mirrors, security scans).
+Reusable **workflows** (`workflow_call`) and a **composite action** shared across DataKnife repositories (game server containers, GitLab mirrors, security scans, GitLab CI lint).
 
 ## Consumers
 
-Pin a **tag** (for example `v1`) in caller repos; avoid floating `@main` in branch protection once stable.
+Pin a **tag** (for example `v1`) in caller repos; avoid floating `@main` in branch protection once stable. `@main` is fine until the first tag for newer workflows (e.g. GitLab CI lint).
 
 ```yaml
 jobs:
   verify:
     uses: DataKnifeAI/github-workflows/.github/workflows/reusable-game-server-ci.yml@v1
     secrets: inherit
+```
+
+### Lint GitLab CI (yamllint / duplicate keys)
+
+Catches YAML footguns—especially **duplicate job keys**, which GitLab silently keeps the last of—without a GitLab token. Shared config: `.yamllint-gitlab-ci.yml` (`key-duplicates` on; style rules off).
+
+**Freya** is the first caller: thin path-filtered workflow → this reusable `@main` for `.gitlab-ci.yml` and `legacy/.gitlab-ci.yml`.
+
+Other repos:
+
+```yaml
+jobs:
+  lint-gitlab-ci:
+    uses: DataKnifeAI/github-workflows/.github/workflows/reusable-lint-gitlab-ci.yml@main
+    with:
+      path: .gitlab-ci.yml
+      # optional: space-separated, e.g. ".gitlab-ci.yml legacy/.gitlab-ci.yml"
+      # optional: config_path: .yamllint-gitlab-ci.yml  # local override; else shared @main
 ```
 
 ## Contents
@@ -25,6 +43,8 @@ jobs:
 | `reusable-game-server-ci.yml` | Single **Verify** job for PRs and `main` |
 | `reusable-game-server-mirror.yml` | Verify gate + optional push to GitLab mirror on `main` |
 | `reusable-gitlab-mirror-push.yml` | Reusable **push-only** mirror (call after your CI jobs succeed) |
+| `reusable-lint-gitlab-ci.yml` | Yamllint GitLab CI YAML (`key-duplicates`); Freya + other callers |
+| `.yamllint-gitlab-ci.yml` | Shared yamllint config for GitLab CI files |
 | `reusable-game-server-security.yml` | Build image + Trivy SARIF upload (GitHub Security tab) |
 
 For **mirror** workflows on pull requests, `GITLAB_TOKEN` may be absent; the reusable workflow declares that secret as **optional** so the verify gate still runs. The push job only runs on `main` and will fail there if the token is missing.
