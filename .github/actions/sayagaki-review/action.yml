@@ -56,7 +56,8 @@ runs:
       env:
         SAYAGAKI_PUBLISHER_PATH: ${{ github.workspace }}/sayagaki-publisher
         PYTHONPATH: ${{ github.workspace }}/sayagaki-publisher/src
-      run: python3 -m sayagaki github-install
+      # -P keeps the pull request checkout off sys.path (Python 3.12).
+      run: python3 -P -m sayagaki github-install
 
     - name: Require the hosted reviewer
       shell: bash
