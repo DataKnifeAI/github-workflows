@@ -12,9 +12,11 @@ inputs:
     description: Bearer token for the hosted reviewer.
     required: true
   base_ref:
-    description: Base branch name.
+    description: >-
+      Base branch for the review diff. Empty uses the pull request base
+      branch, then main.
     required: false
-    default: main
+    default: ""
   again:
     description: Allow a review past the two-round stop.
     required: false
@@ -56,7 +58,10 @@ runs:
       env:
         SAYAGAKI_PUBLISHER_PATH: ${{ github.workspace }}/sayagaki-publisher
         PYTHONPATH: ${{ github.workspace }}/sayagaki-publisher/src
-      # -P keeps the pull request checkout off sys.path (Python 3.12).
+        # -P is not inherited. Child interpreters started by github-install
+        # keep the pull request checkout off sys.path when this is set.
+        PYTHONSAFEPATH: "1"
+      # -P keeps the pull request checkout off sys.path for this process.
       run: python3 -P -m sayagaki github-install
 
     - name: Require the hosted reviewer
@@ -72,7 +77,7 @@ runs:
       env:
         SAYAGAKI_URL: ${{ inputs.url }}
         SAYAGAKI_API_TOKEN: ${{ inputs.token }}
-        BASE_REF: ${{ inputs.base_ref }}
+        BASE_REF: ${{ inputs.base_ref || github.base_ref || 'main' }}
         AGAIN: ${{ inputs.again }}
         GITHUB_EVENT_ACTION: ${{ github.event.action }}
         HEAD_SHA: ${{ github.event.pull_request.head.sha || github.sha }}

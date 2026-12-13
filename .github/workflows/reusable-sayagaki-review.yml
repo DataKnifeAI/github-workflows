@@ -16,11 +16,12 @@ on:
         default: DataKnifeAI/sayagaki
       sayagaki_ref:
         description: >-
-          Git ref of the trusted Sayagaki publisher (pip install). Pin a release
-          tag or branch with publish_github_review; not the pull request head.
+          Immutable git ref of the trusted Sayagaki publisher (pip install).
+          Default is the revision that provides github-install. Do not use
+          the pull request head.
         type: string
         required: false
-        default: main
+        default: 01d28a01e43fc4997caae50c60b5a097046a60b0
       url:
         description: Hosted review URL. Empty uses the caller variable SAYAGAKI_URL.
         type: string
