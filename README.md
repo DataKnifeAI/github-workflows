@@ -46,8 +46,17 @@ jobs:
 | `reusable-lint-gitlab-ci.yml` | Yamllint GitLab CI YAML (`key-duplicates`); Freya + other callers |
 | `.yamllint-gitlab-ci.yml` | Shared yamllint config for GitLab CI files |
 | `reusable-game-server-security.yml` | Build image + Trivy SARIF upload (GitHub Security tab) |
+| `.github/actions/sayagaki-review` | Hosted Sayagaki diff review + GitHub pull request submission |
+| `reusable-sayagaki-review.yml` | Reusable **review** job for pull requests (nprd runner, `SAYAGAKI_API_TOKEN`) |
 
 For **mirror** workflows on pull requests, `GITLAB_TOKEN` may be absent; the reusable workflow declares that secret as **optional** so the verify gate still runs. The push job only runs on `main` and will fail there if the token is missing.
+
+## Inputs (Sayagaki review)
+
+- `sayagaki_repository` (default `DataKnifeAI/sayagaki`)
+- `sayagaki_ref` — trusted Sayagaki git ref for `pip install` / `publish_github_review` (pin a release tag; not the pull request head)
+- `runner` (default `dkai-nprd`), `url`, `again`, `approve`, `review_drafts`
+- Secret `SAYAGAKI_API_TOKEN`; callers usually set repo variable `SAYAGAKI_URL`
 
 ## Inputs (CI / mirror verify)
 

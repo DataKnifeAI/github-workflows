@@ -1,0 +1,74 @@
+---
+name: Reusable Sayagaki review
+
+on:
+  workflow_call:
+    inputs:
+      runner:
+        description: Runner label. Default is the nprd scale set.
+        type: string
+        required: false
+        default: dkai-nprd
+      sayagaki_repository:
+        description: GitHub repository that contains the Sayagaki publisher package.
+        type: string
+        required: false
+        default: DataKnifeAI/sayagaki
+      sayagaki_ref:
+        description: >-
+          Immutable git ref of the trusted Sayagaki publisher (pip install).
+          Default is the revision that provides github-install. Do not use
+          the pull request head.
+        type: string
+        required: false
+        default: 95d0fea56ac110c60b8c320c02dddbdb9e34b75a
+      url:
+        description: Hosted review URL. Empty uses the caller variable SAYAGAKI_URL.
+        type: string
+        required: false
+        default: ""
+      again:
+        description: Allow a review past the two-round stop.
+        type: boolean
+        required: false
+        default: false
+      approve:
+        description: Approve the pull request when the appraisal has no blocking findings.
+        type: boolean
+        required: false
+        default: true
+      review_drafts:
+        description: Review draft pull requests. Default is off.
+        type: boolean
+        required: false
+        default: false
+    secrets:
+      SAYAGAKI_API_TOKEN:
+        required: true
+
+permissions:
+  contents: read
+  pull-requests: write
+
+jobs:
+  review:
+    if: >-
+      github.event_name != 'pull_request' ||
+      (
+        github.event.pull_request.head.repo.full_name == github.repository &&
+        (github.event.pull_request.draft == false || inputs.review_drafts)
+      )
+    runs-on: ${{ inputs.runner }}
+    steps:
+      # Called workflows resolve `./` against the caller checkout. Use the
+      # workflows repository path, same pattern as verify-game-server@v1.
+      # Pin the nested action to the workflows commit that published it.
+      # After merge, pin this to @v1 with the reusable workflow.
+      - uses: DataKnifeAI/github-workflows/.github/actions/sayagaki-review@97a7ca0c8780815d8ba7354f9b97de7872612dd3
+        with:
+          url: ${{ inputs.url || vars.SAYAGAKI_URL }}
+          token: ${{ secrets.SAYAGAKI_API_TOKEN }}
+          again: ${{ inputs.again }}
+          approve: ${{ inputs.approve }}
+          sayagaki_repository: ${{ inputs.sayagaki_repository }}
+          sayagaki_ref: ${{ inputs.sayagaki_ref }}
