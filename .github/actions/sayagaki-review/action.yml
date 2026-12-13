@@ -1,0 +1,95 @@
+---
+name: Sayagaki review
+description: >-
+  Send the pull request diff to the hosted Sayagaki reviewer and submit the
+  appraisal using a trusted Sayagaki publisher checkout (not the PR head).
+
+inputs:
+  url:
+    description: Hosted review URL. In-cluster runners use the Service URL.
+    required: true
+  token:
+    description: Bearer token for the hosted reviewer.
+    required: true
+  base_ref:
+    description: Base branch name.
+    required: false
+    default: main
+  again:
+    description: Allow a review past the two-round stop.
+    required: false
+    default: "false"
+  approve:
+    description: Approve the pull request when the appraisal has no blocking findings.
+    required: false
+    default: "true"
+  sayagaki_repository:
+    description: GitHub repository that contains the Sayagaki publisher package.
+    required: false
+    default: DataKnifeAI/sayagaki
+  sayagaki_ref:
+    description: >-
+      Git ref of the trusted Sayagaki publisher (pip install). Pin a release tag
+      or branch that defines publish_github_review; do not use the pull request head.
+    required: true
+
+runs:
+  using: composite
+  steps:
+    - uses: actions/checkout@v4
+      with:
+        fetch-depth: 0
+        ref: ${{ github.event.pull_request.head.sha || github.sha }}
+
+    - uses: actions/checkout@v4
+      with:
+        repository: ${{ inputs.sayagaki_repository }}
+        path: sayagaki-publisher
+        ref: ${{ inputs.sayagaki_ref }}
+
+    - uses: actions/setup-python@v5
+      with:
+        python-version: "3.12"
+
+    - name: Install Sayagaki publisher
+      shell: bash
+      env:
+        SAYAGAKI_PUBLISHER_PATH: ${{ github.workspace }}/sayagaki-publisher
+        PYTHONPATH: ${{ github.workspace }}/sayagaki-publisher/src
+      run: python3 -m sayagaki github-install
+
+    - name: Require the hosted reviewer
+      shell: bash
+      env:
+        SAYAGAKI_URL: ${{ inputs.url }}
+        SAYAGAKI_API_TOKEN: ${{ inputs.token }}
+      run: sayagaki github-check-config
+
+    - name: Review the pull request diff
+      id: review
+      shell: bash
+      env:
+        SAYAGAKI_URL: ${{ inputs.url }}
+        SAYAGAKI_API_TOKEN: ${{ inputs.token }}
+        BASE_REF: ${{ inputs.base_ref }}
+        AGAIN: ${{ inputs.again }}
+        GITHUB_EVENT_ACTION: ${{ github.event.action }}
+        HEAD_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+        PR_HEAD_SHA: ${{ github.event.pull_request.head.sha || '' }}
+        REVIEW_JSON: ${{ runner.temp }}/sayagaki-review.json
+      run: sayagaki github-review
+
+    - name: Submit the pull request review
+      if: >-
+        github.event_name == 'pull_request' &&
+        always() &&
+        steps.review.outcome != 'skipped' &&
+        steps.review.outcome != 'cancelled'
+      shell: bash
+      env:
+        GH_TOKEN: ${{ github.token }}
+        APPROVE: ${{ inputs.approve }}
+        PR_NUMBER: ${{ github.event.pull_request.number }}
+        PR_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        REVIEW_JSON: ${{ runner.temp }}/sayagaki-review.json
+      run: sayagaki github-publish
