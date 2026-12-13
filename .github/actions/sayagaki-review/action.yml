@@ -105,7 +105,9 @@ runs:
         REVIEW_JSON: ${{ runner.temp }}/sayagaki-review.json
       run: sayagaki github-publish
 
-    - name: Fail the job on blocking findings
-      if: steps.review.outputs.exit_code == '2'
+    - name: Fail the job on review failure
+      if: >-
+        steps.review.outputs.exit_code != '' &&
+        steps.review.outputs.exit_code != '0'
       shell: bash
-      run: exit 2
+      run: exit ${{ steps.review.outputs.exit_code }}
