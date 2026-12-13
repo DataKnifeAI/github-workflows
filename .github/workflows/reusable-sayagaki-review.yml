@@ -59,7 +59,10 @@ jobs:
       )
     runs-on: ${{ inputs.runner }}
     steps:
-      - uses: ./.github/actions/sayagaki-review
+      # Called workflows resolve `./` against the caller checkout. Use the
+      # workflows repository path, same pattern as verify-game-server@v1.
+      # After merge, pin this to @v1 with the reusable workflow.
+      - uses: DataKnifeAI/github-workflows/.github/actions/sayagaki-review@feat/sayagaki-review
         with:
           url: ${{ inputs.url || vars.SAYAGAKI_URL }}
           token: ${{ secrets.SAYAGAKI_API_TOKEN }}
