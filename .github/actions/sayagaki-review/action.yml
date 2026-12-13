@@ -73,6 +73,7 @@ runs:
 
     - name: Review the pull request diff
       id: review
+      continue-on-error: true
       shell: bash
       working-directory: ${{ github.workspace }}
       env:
@@ -80,17 +81,21 @@ runs:
         SAYAGAKI_API_TOKEN: ${{ inputs.token }}
         BASE_REF: ${{ inputs.base_ref || github.base_ref || 'main' }}
         AGAIN: ${{ inputs.again }}
-        GITHUB_EVENT_ACTION: ${{ github.event.action }}
         HEAD_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
         PR_HEAD_SHA: ${{ github.event.pull_request.head.sha || '' }}
         REVIEW_JSON: ${{ runner.temp }}/sayagaki-review.json
         REVIEW_REPO: ${{ github.workspace }}
-      run: sayagaki github-review
+      run: >-
+        bash -c 'set +e; sayagaki github-review; code=$?;
+        echo "exit_code=$code" >> "$GITHUB_OUTPUT"; exit "$code"'
 
     - name: Submit the pull request review
       if: >-
         github.event_name == 'pull_request' &&
-        steps.review.outcome == 'success'
+        (
+          steps.review.outcome == 'success' ||
+          steps.review.outputs.exit_code == '2'
+        )
       shell: bash
       env:
         GH_TOKEN: ${{ github.token }}
@@ -99,3 +104,8 @@ runs:
         PR_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
         REVIEW_JSON: ${{ runner.temp }}/sayagaki-review.json
       run: sayagaki github-publish
+
+    - name: Fail the job on blocking findings
+      if: steps.review.outputs.exit_code == '2'
+      shell: bash
+      run: exit 2
