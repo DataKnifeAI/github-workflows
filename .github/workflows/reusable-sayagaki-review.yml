@@ -21,7 +21,7 @@ on:
           the pull request head.
         type: string
         required: false
-        default: 01d28a01e43fc4997caae50c60b5a097046a60b0
+        default: 95d0fea56ac110c60b8c320c02dddbdb9e34b75a
       url:
         description: Hosted review URL. Empty uses the caller variable SAYAGAKI_URL.
         type: string
@@ -64,7 +64,7 @@ jobs:
       # workflows repository path, same pattern as verify-game-server@v1.
       # Pin the nested action to the workflows commit that published it.
       # After merge, pin this to @v1 with the reusable workflow.
-      - uses: DataKnifeAI/github-workflows/.github/actions/sayagaki-review@bbf7addbfacdcc4e40054943c63952900be81c59
+      - uses: DataKnifeAI/github-workflows/.github/actions/sayagaki-review@97a7ca0c8780815d8ba7354f9b97de7872612dd3
         with:
           url: ${{ inputs.url || vars.SAYAGAKI_URL }}
           token: ${{ secrets.SAYAGAKI_API_TOKEN }}
