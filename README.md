@@ -58,6 +58,8 @@ For **mirror** workflows on pull requests, `GITLAB_TOKEN` may be absent; the reu
 - `runner` (default `dkai-nprd`), `url`, `again`, `approve`, `review_drafts`
 - Secret `SAYAGAKI_API_TOKEN`; callers usually set repo variable `SAYAGAKI_URL`
 
+Copy `docs/examples/sayagaki-review.yml` to `.github/workflows/review.yml`. Pin `uses:` to a live SHA on this repository (`2071bc5e53ba6593f24b8c0d405645184b68149a` on current `main`). Set an **org** Actions secret `SAYAGAKI_API_TOKEN` and org variable `SAYAGAKI_URL=http://sayagaki.sayagaki.svc.cluster.local` for `dkai-nprd`. Do not copy the token from another checkout. Wait until nprd has three Ready reviewers before enabling the caller on product repos.
+
 ## Inputs (CI / mirror verify)
 
 - `hadolint_dockerfile` (default `Dockerfile`)
