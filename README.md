@@ -55,7 +55,7 @@ For **mirror** workflows on pull requests, `GITLAB_TOKEN` may be absent; the reu
 
 - `runner` (default `dkai-nprd`), `url`, `again`, `approve`, `review_drafts`
 - Secret `SAYAGAKI_API_TOKEN`; optional secret `SAYAGAKI_GH_APP_PRIVATE_KEY` plus variable `SAYAGAKI_GH_APP_ID` so publish runs as `dkai-sayagaki[bot]` and can resolve threads (needs Contents write on the App install). Callers usually set repo/org variable `SAYAGAKI_URL`.
-- `sayagaki_repository` / `sayagaki_ref` are ignored (kept so older callers still validate). The publisher is `scripts/sayagaki_ci.py` in this repository, checked out at `github.workflow_sha`. Product jobs do **not** pip-install Sayagaki.
+- `sayagaki_repository` / `sayagaki_ref` are ignored (kept so older callers still validate). The publisher is `scripts/sayagaki_ci.py` in this repository, checked out at `job.workflow_sha`. Product jobs do **not** pip-install Sayagaki.
 
 Copy `docs/examples/sayagaki-review.yml` to `.github/workflows/review.yml`. Pin `uses:` to `@main` until `sayagaki-v1` exists, then pin that tag (do not move game-server `v1` for this). Set org Actions secret `SAYAGAKI_API_TOKEN`, org secret `SAYAGAKI_GH_APP_PRIVATE_KEY`, and org variables `SAYAGAKI_URL=http://sayagaki.sayagaki.svc.cluster.local` and `SAYAGAKI_GH_APP_ID`. Pass both secrets from the caller (or `secrets: inherit`). Do not copy tokens from another checkout. Wait until nprd has three Ready reviewers before enabling the caller on product repos.
 
