@@ -16,7 +16,7 @@ on:
         default: DataKnifeAI/sayagaki
       sayagaki_ref:
         description: >-
-          Trusted Sayagaki git ref for pip install (github-review / github-publish / github-command).
+          Trusted Sayagaki git ref for PYTHONPATH (github-review / github-publish / github-command).
           Pin a release tag or branch. Do not use the pull request head.
         type: string
         required: false

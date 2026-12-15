@@ -11,6 +11,7 @@
 # Pin `uses:` to a live github-workflows tag or branch (`sayagaki-v1` after
 # that tag exists, otherwise `main`). Do not pin a SHA from a deleted branch.
 # Pin `sayagaki_ref` to a Sayagaki tag or branch (never the pull request head).
+# The composite puts that checkout on PYTHONPATH; it does not pip install.
 # After the publisher that defines `github-command` is on that ref, a whole
 # comment `@sayagaki resolve` or `@sayagaki approve` (or @dkai-sayagaki)
 # dismisses stored findings and can replace CHANGES_REQUESTED.

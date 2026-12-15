@@ -31,8 +31,9 @@ inputs:
     default: DataKnifeAI/sayagaki
   sayagaki_ref:
     description: >-
-      Git ref of the trusted Sayagaki publisher (pip install). Pin a release tag
-      or branch that defines publish_github_review; do not use the pull request head.
+      Git ref of the trusted Sayagaki publisher (PYTHONPATH, no pip). Pin a
+      release tag or branch that defines publish_github_review; do not use the
+      pull request head.
     required: true
   github_app_id:
     description: >-
@@ -59,27 +60,24 @@ runs:
         path: sayagaki-publisher
         ref: ${{ inputs.sayagaki_ref }}
 
-    - uses: actions/setup-python@v5
-      with:
-        python-version: "3.12"
-
-    - name: Install Sayagaki publisher
+    - name: Require Python 3.12 and the publisher CLI
       shell: bash
       env:
-        SAYAGAKI_PUBLISHER_PATH: ${{ github.workspace }}/sayagaki-publisher
         PYTHONPATH: ${{ github.workspace }}/sayagaki-publisher/src
-        # -P is not inherited. Child interpreters started by github-install
-        # keep the pull request checkout off sys.path when this is set.
         PYTHONSAFEPATH: "1"
-      # -P keeps the pull request checkout off sys.path for this process.
-      run: python3 -P -m sayagaki github-install
+      run: >-
+        python3 -c 'import sys; raise SystemExit(0 if sys.version_info >= (3, 12) else 1)'
+        && python3 -P -m sayagaki github-review --help >/dev/null
+        && python3 -P -m sayagaki github-command --help >/dev/null
 
     - name: Require the hosted reviewer
       shell: bash
       env:
         SAYAGAKI_URL: ${{ inputs.url }}
         SAYAGAKI_API_TOKEN: ${{ inputs.token }}
-      run: sayagaki github-check-config
+        PYTHONPATH: ${{ github.workspace }}/sayagaki-publisher/src
+        PYTHONSAFEPATH: "1"
+      run: python3 -P -m sayagaki github-check-config
 
     - name: Review the pull request diff
       id: review
@@ -98,8 +96,10 @@ runs:
         PR_HEAD_SHA: ${{ github.event.pull_request.head.sha || '' }}
         REVIEW_JSON: ${{ runner.temp }}/sayagaki-review.json
         REVIEW_REPO: ${{ github.workspace }}
+        PYTHONPATH: ${{ github.workspace }}/sayagaki-publisher/src
+        PYTHONSAFEPATH: "1"
       run: >-
-        bash -c 'set +e; sayagaki github-review; code=$?;
+        bash -c 'set +e; python3 -P -m sayagaki github-review; code=$?;
         echo "exit_code=$code" >> "$GITHUB_OUTPUT"; exit "$code"'
 
     - name: Mint the org GitHub App token
@@ -135,7 +135,9 @@ runs:
         PR_NUMBER: ${{ github.event.pull_request.number }}
         PR_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
         REVIEW_JSON: ${{ runner.temp }}/sayagaki-review.json
-      run: sayagaki github-publish
+        PYTHONPATH: ${{ github.workspace }}/sayagaki-publisher/src
+        PYTHONSAFEPATH: "1"
+      run: python3 -P -m sayagaki github-publish
 
     - name: Handle a review command
       id: command
@@ -151,8 +153,10 @@ runs:
         APPROVE: ${{ inputs.approve }}
         BASE_REF: ${{ inputs.base_ref || github.base_ref || 'main' }}
         REVIEW_JSON: ${{ runner.temp }}/sayagaki-review.json
+        PYTHONPATH: ${{ github.workspace }}/sayagaki-publisher/src
+        PYTHONSAFEPATH: "1"
       run: >-
-        bash -c 'set +e; sayagaki github-command; code=$?;
+        bash -c 'set +e; python3 -P -m sayagaki github-command; code=$?;
         echo "exit_code=$code" >> "$GITHUB_OUTPUT"; exit "$code"'
 
     - name: Fail the job on review failure
