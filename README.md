@@ -54,7 +54,7 @@ For **mirror** workflows on pull requests, `GITLAB_TOKEN` may be absent; the reu
 ## Inputs (Sayagaki review)
 
 - `sayagaki_repository` (default `DataKnifeAI/sayagaki`)
-- `sayagaki_ref` — trusted Sayagaki git ref for `pip install` / `github-publish` (a release tag or branch; default `main`; not the pull request head)
+- `sayagaki_ref` — trusted Sayagaki git ref on `PYTHONPATH` for `github-publish` (a release tag or branch; default `main`; not the pull request head). No pip.
 - `runner` (default `dkai-nprd`), `url`, `again`, `approve`, `review_drafts`
 - Secret `SAYAGAKI_API_TOKEN`; optional secret `SAYAGAKI_GH_APP_PRIVATE_KEY` plus variable `SAYAGAKI_GH_APP_ID` so `github-publish` runs as `dkai-sayagaki[bot]` and can resolve threads (needs Contents write on the App install). Callers usually set repo/org variable `SAYAGAKI_URL`.
 
