@@ -68,8 +68,8 @@ jobs:
       - name: Checkout the publisher scripts
         uses: actions/checkout@v4
         with:
-          repository: DataKnifeAI/github-workflows
-          ref: ${{ github.workflow_sha }}
+          repository: ${{ job.workflow_repository }}
+          ref: ${{ job.workflow_sha }}
           path: .sayagaki-ci
           sparse-checkout: scripts
           sparse-checkout-cone-mode: true

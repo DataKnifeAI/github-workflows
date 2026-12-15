@@ -1,5 +1,6 @@
 import json
 import os
+import subprocess
 import sys
 import tempfile
 import unittest
@@ -28,6 +29,28 @@ class FakeResponse:
 
     def __exit__(self, *args: object) -> None:
         return None
+
+
+class CliTests(unittest.TestCase):
+    def test_check_config_runs_under_python_safe_path(self) -> None:
+        env = os.environ.copy()
+        env.pop("SAYAGAKI_URL", None)
+        env.pop("SAYAGAKI_API_TOKEN", None)
+        completed = subprocess.run(
+            [
+                sys.executable,
+                "-P",
+                str(Path(__file__).resolve().parent / "sayagaki_ci.py"),
+                "check-config",
+            ],
+            check=False,
+            capture_output=True,
+            text=True,
+            env=env,
+        )
+        self.assertEqual(completed.returncode, 1)
+        self.assertIn("SAYAGAKI_URL", completed.stdout)
+        self.assertNotIn("ModuleNotFoundError", completed.stderr)
 
 
 class PublishTests(unittest.TestCase):

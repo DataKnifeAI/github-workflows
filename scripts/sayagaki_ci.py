@@ -16,6 +16,10 @@ import urllib.request
 from pathlib import Path
 from typing import Any
 
+_SCRIPTS = Path(__file__).resolve().parent
+if str(_SCRIPTS) not in sys.path:
+    sys.path.insert(0, str(_SCRIPTS))
+
 from sayagaki_approval import finding_comment_body, finding_key, publish_github_review
 
 
@@ -50,6 +54,7 @@ def github_review(*, replay: bool = False) -> int:
             )
             return 1
         base_ref = os.environ.get("BASE_REF") or "main"
+        # Same-repo PRs only. The reusable workflow skips forks.
         _git("fetch", "origin", base_ref)
         diff = _git("diff", "--no-color", f"origin/{base_ref}...HEAD")
     except subprocess.CalledProcessError as exc:
