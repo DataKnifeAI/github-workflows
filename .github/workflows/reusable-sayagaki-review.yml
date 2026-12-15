@@ -16,12 +16,11 @@ on:
         default: DataKnifeAI/sayagaki
       sayagaki_ref:
         description: >-
-          Immutable git ref of the trusted Sayagaki publisher (pip install).
-          Default is the revision that provides github-install. Do not use
-          the pull request head.
+          Trusted Sayagaki git ref for pip install (github-review / github-publish).
+          Pin a release tag or branch. Do not use the pull request head.
         type: string
         required: false
-        default: 12a76cda14fe83270189a25ac1204f5a00cb73a4
+        default: main
       url:
         description: Hosted review URL. Empty uses the caller variable SAYAGAKI_URL.
         type: string
@@ -66,7 +65,6 @@ jobs:
       # Called workflows resolve `./` against the caller checkout. Use the
       # workflows repository path, same pattern as verify-game-server@v1.
       # Pin the nested action to the workflows commit that published it.
-      # After merge, pin this to @v1 with the reusable workflow.
       - uses: DataKnifeAI/github-workflows/.github/actions/sayagaki-review@3cab3a8e0b764425dd54697c59a63cadff11dce7
         with:
           url: ${{ inputs.url || vars.SAYAGAKI_URL }}
