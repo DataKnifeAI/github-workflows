@@ -45,6 +45,9 @@ on:
     secrets:
       SAYAGAKI_API_TOKEN:
         required: true
+      SAYAGAKI_GH_APP_PRIVATE_KEY:
+        description: dkai-sayagaki private key. Empty publishes with GITHUB_TOKEN.
+        required: false
 
 permissions:
   contents: read
@@ -64,7 +67,7 @@ jobs:
       # workflows repository path, same pattern as verify-game-server@v1.
       # Pin the nested action to the workflows commit that published it.
       # After merge, pin this to @v1 with the reusable workflow.
-      - uses: DataKnifeAI/github-workflows/.github/actions/sayagaki-review@e0c4c3aa7b48be5d91467fe6bdda61b40280912a
+      - uses: DataKnifeAI/github-workflows/.github/actions/sayagaki-review@3cab3a8e0b764425dd54697c59a63cadff11dce7
         with:
           url: ${{ inputs.url || vars.SAYAGAKI_URL }}
           token: ${{ secrets.SAYAGAKI_API_TOKEN }}
@@ -72,3 +75,5 @@ jobs:
           approve: ${{ inputs.approve }}
           sayagaki_repository: ${{ inputs.sayagaki_repository }}
           sayagaki_ref: ${{ inputs.sayagaki_ref }}
+          github_app_id: ${{ vars.SAYAGAKI_GH_APP_ID }}
+          github_app_private_key: ${{ secrets.SAYAGAKI_GH_APP_PRIVATE_KEY }}

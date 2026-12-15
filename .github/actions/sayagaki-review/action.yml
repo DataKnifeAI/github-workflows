@@ -34,6 +34,16 @@ inputs:
       Git ref of the trusted Sayagaki publisher (pip install). Pin a release tag
       or branch that defines publish_github_review; do not use the pull request head.
     required: true
+  github_app_id:
+    description: >-
+      Org GitHub App ID (dkai-sayagaki). Empty publishes with GITHUB_TOKEN,
+      which cannot resolve review threads.
+    required: false
+    default: ""
+  github_app_private_key:
+    description: Org GitHub App private key. Empty publishes with GITHUB_TOKEN.
+    required: false
+    default: ""
 
 runs:
   using: composite
@@ -89,6 +99,22 @@ runs:
         bash -c 'set +e; sayagaki github-review; code=$?;
         echo "exit_code=$code" >> "$GITHUB_OUTPUT"; exit "$code"'
 
+    - name: Mint the org GitHub App token
+      if: >-
+        github.event_name == 'pull_request' &&
+        inputs.github_app_id != '' &&
+        inputs.github_app_private_key != '' &&
+        (
+          steps.review.outcome == 'success' ||
+          steps.review.outputs.exit_code == '2'
+        )
+      id: app-token
+      uses: actions/create-github-app-token@v2
+      with:
+        app-id: ${{ inputs.github_app_id }}
+        private-key: ${{ inputs.github_app_private_key }}
+        owner: ${{ github.repository_owner }}
+
     - name: Submit the pull request review
       if: >-
         github.event_name == 'pull_request' &&
@@ -98,7 +124,7 @@ runs:
         )
       shell: bash
       env:
-        GH_TOKEN: ${{ github.token }}
+        GH_TOKEN: ${{ steps.app-token.outputs.token || github.token }}
         APPROVE: ${{ inputs.approve }}
         PR_NUMBER: ${{ github.event.pull_request.number }}
         PR_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
