@@ -10,18 +10,15 @@ on:
         required: false
         default: dkai-nprd
       sayagaki_repository:
-        description: GitHub repository that contains the Sayagaki publisher package.
+        description: Ignored. Kept so older callers that pass it still validate.
         type: string
         required: false
         default: DataKnifeAI/sayagaki
       sayagaki_ref:
-        description: >-
-          Immutable git ref of the trusted Sayagaki publisher (pip install).
-          Default is the revision that provides github-install. Do not use
-          the pull request head.
+        description: Ignored. Publisher scripts ship in this workflow repository.
         type: string
         required: false
-        default: 12a76cda14fe83270189a25ac1204f5a00cb73a4
+        default: ""
       url:
         description: Hosted review URL. Empty uses the caller variable SAYAGAKI_URL.
         type: string
@@ -63,17 +60,79 @@ jobs:
       )
     runs-on: ${{ inputs.runner }}
     steps:
-      # Called workflows resolve `./` against the caller checkout. Use the
-      # workflows repository path, same pattern as verify-game-server@v1.
-      # Pin the nested action to the workflows commit that published it.
-      # After merge, pin this to @v1 with the reusable workflow.
-      - uses: DataKnifeAI/github-workflows/.github/actions/sayagaki-review@3cab3a8e0b764425dd54697c59a63cadff11dce7
+      - uses: actions/checkout@v4
         with:
-          url: ${{ inputs.url || vars.SAYAGAKI_URL }}
-          token: ${{ secrets.SAYAGAKI_API_TOKEN }}
-          again: ${{ inputs.again }}
-          approve: ${{ inputs.approve }}
-          sayagaki_repository: ${{ inputs.sayagaki_repository }}
-          sayagaki_ref: ${{ inputs.sayagaki_ref }}
-          github_app_id: ${{ vars.SAYAGAKI_GH_APP_ID }}
-          github_app_private_key: ${{ secrets.SAYAGAKI_GH_APP_PRIVATE_KEY }}
+          fetch-depth: 0
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+
+      - name: Checkout the publisher scripts
+        uses: actions/checkout@v4
+        with:
+          repository: DataKnifeAI/github-workflows
+          ref: ${{ github.workflow_sha }}
+          path: .sayagaki-ci
+          sparse-checkout: scripts
+          sparse-checkout-cone-mode: true
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Require the hosted reviewer
+        env:
+          SAYAGAKI_URL: ${{ inputs.url || vars.SAYAGAKI_URL }}
+          SAYAGAKI_API_TOKEN: ${{ secrets.SAYAGAKI_API_TOKEN }}
+        run: python3 -P .sayagaki-ci/scripts/sayagaki_ci.py check-config
+
+      - name: Review the pull request diff
+        id: review
+        continue-on-error: true
+        env:
+          SAYAGAKI_URL: ${{ inputs.url || vars.SAYAGAKI_URL }}
+          SAYAGAKI_API_TOKEN: ${{ secrets.SAYAGAKI_API_TOKEN }}
+          BASE_REF: ${{ github.base_ref || 'main' }}
+          AGAIN: ${{ inputs.again }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+          PR_HEAD_SHA: ${{ github.event.pull_request.head.sha || '' }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          REVIEW_JSON: ${{ runner.temp }}/sayagaki-review.json
+          REVIEW_REPO: ${{ github.workspace }}
+        run: >-
+          bash -c 'set +e; python3 -P .sayagaki-ci/scripts/sayagaki_ci.py review; code=$?;
+          echo "exit_code=$code" >> "$GITHUB_OUTPUT"; exit "$code"'
+
+      - name: Mint the org GitHub App token
+        if: >-
+          github.event_name == 'pull_request' &&
+          vars.SAYAGAKI_GH_APP_ID != '' &&
+          (
+            steps.review.outcome == 'success' ||
+            steps.review.outputs.exit_code == '2'
+          )
+        id: app-token
+        uses: actions/create-github-app-token@v2
+        with:
+          app-id: ${{ vars.SAYAGAKI_GH_APP_ID }}
+          private-key: ${{ secrets.SAYAGAKI_GH_APP_PRIVATE_KEY }}
+          owner: ${{ github.repository_owner }}
+
+      - name: Submit the pull request review
+        if: >-
+          github.event_name == 'pull_request' &&
+          (
+            steps.review.outcome == 'success' ||
+            steps.review.outputs.exit_code == '2'
+          )
+        env:
+          GH_TOKEN: ${{ steps.app-token.outputs.token || github.token }}
+          APPROVE: ${{ inputs.approve }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          PR_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          REVIEW_JSON: ${{ runner.temp }}/sayagaki-review.json
+        run: python3 -P .sayagaki-ci/scripts/sayagaki_ci.py publish
+
+      - name: Fail the job on review failure
+        if: >-
+          steps.review.outputs.exit_code != '' &&
+          steps.review.outputs.exit_code != '0'
+        run: exit ${{ steps.review.outputs.exit_code }}

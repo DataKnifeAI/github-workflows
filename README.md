@@ -46,19 +46,20 @@ jobs:
 | `reusable-lint-gitlab-ci.yml` | Yamllint GitLab CI YAML (`key-duplicates`); Freya + other callers |
 | `.yamllint-gitlab-ci.yml` | Shared yamllint config for GitLab CI files |
 | `reusable-game-server-security.yml` | Build image + Trivy SARIF upload (GitHub Security tab) |
-| `.github/actions/sayagaki-review` | Hosted Sayagaki diff review + GitHub pull request submission |
-| `reusable-sayagaki-review.yml` | Reusable **review** job for pull requests (nprd runner, `SAYAGAKI_API_TOKEN`, org App token for publish) |
+| `.github/actions/sayagaki-review` | Optional composite; the reusable workflow inlines the same scripts |
+| `reusable-sayagaki-review.yml` | Reusable review + GitHub publish (hosted API, no pip install) |
 
 For **mirror** workflows on pull requests, `GITLAB_TOKEN` may be absent; the reusable workflow declares that secret as **optional** so the verify gate still runs. The push job only runs on `main` and will fail there if the token is missing.
 
 ## Inputs (Sayagaki review)
 
-- `sayagaki_repository` (default `DataKnifeAI/sayagaki`)
-- `sayagaki_ref` — trusted Sayagaki git ref for `pip install` / `publish_github_review` (pin a release tag; not the pull request head)
 - `runner` (default `dkai-nprd`), `url`, `again`, `approve`, `review_drafts`
-- Secret `SAYAGAKI_API_TOKEN`; optional secret `SAYAGAKI_GH_APP_PRIVATE_KEY` plus variable `SAYAGAKI_GH_APP_ID` so `github-publish` runs as `dkai-sayagaki[bot]` and can resolve threads (needs Contents write on the App install). Callers usually set repo variable `SAYAGAKI_URL`.
+- Secret `SAYAGAKI_API_TOKEN`; optional secret `SAYAGAKI_GH_APP_PRIVATE_KEY` plus variable `SAYAGAKI_GH_APP_ID` so publish runs as `dkai-sayagaki[bot]` and can resolve threads (needs Contents write on the App install). Callers usually set repo/org variable `SAYAGAKI_URL`.
+- `sayagaki_repository` / `sayagaki_ref` are ignored (kept so older callers still validate). The publisher is `scripts/sayagaki_ci.py` in this repository, checked out at `github.workflow_sha`. Product jobs do **not** pip-install Sayagaki.
 
-Copy `docs/examples/sayagaki-review.yml` to `.github/workflows/review.yml`. Pin `uses:` to a live SHA on this repository (this branch’s reusable is `3d142e88c6514a9fef74fad6c6e4915c5f78a82d`; retarget to `main` after merge). Set org Actions secret `SAYAGAKI_API_TOKEN`, org secret `SAYAGAKI_GH_APP_PRIVATE_KEY`, and org variables `SAYAGAKI_URL=http://sayagaki.sayagaki.svc.cluster.local` and `SAYAGAKI_GH_APP_ID`. Pass both secrets from the caller (or `secrets: inherit`). Do not copy tokens from another checkout. Wait until nprd has three Ready reviewers before enabling the caller on product repos.
+Copy `docs/examples/sayagaki-review.yml` to `.github/workflows/review.yml`. Pin `uses:` to `@main` until `sayagaki-v1` exists, then pin that tag (do not move game-server `v1` for this). Set org Actions secret `SAYAGAKI_API_TOKEN`, org secret `SAYAGAKI_GH_APP_PRIVATE_KEY`, and org variables `SAYAGAKI_URL=http://sayagaki.sayagaki.svc.cluster.local` and `SAYAGAKI_GH_APP_ID`. Pass both secrets from the caller (or `secrets: inherit`). Do not copy tokens from another checkout. Wait until nprd has three Ready reviewers before enabling the caller on product repos.
+
+Review talks to the hosted Sayagaki **HTTP API** (`POST /v1/review`). Publish talks to **GitHub REST + GraphQL**. Neither uses MCP (laptop MCP is a different caller).
 
 ## Inputs (CI / mirror verify)
 

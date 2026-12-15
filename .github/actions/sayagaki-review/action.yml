@@ -1,8 +1,8 @@
 ---
 name: Sayagaki review
 description: >-
-  Send the pull request diff to the hosted Sayagaki reviewer and submit the
-  appraisal using a trusted Sayagaki publisher checkout (not the PR head).
+  Send the pull request diff to the hosted Sayagaki API and submit the
+  appraisal with the publisher scripts from this repository.
 
 inputs:
   url:
@@ -26,14 +26,13 @@ inputs:
     required: false
     default: "true"
   sayagaki_repository:
-    description: GitHub repository that contains the Sayagaki publisher package.
+    description: Ignored. Kept for older callers.
     required: false
     default: DataKnifeAI/sayagaki
   sayagaki_ref:
-    description: >-
-      Git ref of the trusted Sayagaki publisher (pip install). Pin a release tag
-      or branch that defines publish_github_review; do not use the pull request head.
-    required: true
+    description: Ignored. Publisher scripts ship next to this action.
+    required: false
+    default: ""
   github_app_id:
     description: >-
       Org GitHub App ID (dkai-sayagaki). Empty publishes with GITHUB_TOKEN,
@@ -53,39 +52,21 @@ runs:
         fetch-depth: 0
         ref: ${{ github.event.pull_request.head.sha || github.sha }}
 
-    - uses: actions/checkout@v4
-      with:
-        repository: ${{ inputs.sayagaki_repository }}
-        path: sayagaki-publisher
-        ref: ${{ inputs.sayagaki_ref }}
-
     - uses: actions/setup-python@v5
       with:
         python-version: "3.12"
-
-    - name: Install Sayagaki publisher
-      shell: bash
-      env:
-        SAYAGAKI_PUBLISHER_PATH: ${{ github.workspace }}/sayagaki-publisher
-        PYTHONPATH: ${{ github.workspace }}/sayagaki-publisher/src
-        # -P is not inherited. Child interpreters started by github-install
-        # keep the pull request checkout off sys.path when this is set.
-        PYTHONSAFEPATH: "1"
-      # -P keeps the pull request checkout off sys.path for this process.
-      run: python3 -P -m sayagaki github-install
 
     - name: Require the hosted reviewer
       shell: bash
       env:
         SAYAGAKI_URL: ${{ inputs.url }}
         SAYAGAKI_API_TOKEN: ${{ inputs.token }}
-      run: sayagaki github-check-config
+      run: python3 -P "${{ github.action_path }}/../../../scripts/sayagaki_ci.py" check-config
 
     - name: Review the pull request diff
       id: review
       continue-on-error: true
       shell: bash
-      working-directory: ${{ github.workspace }}
       env:
         SAYAGAKI_URL: ${{ inputs.url }}
         SAYAGAKI_API_TOKEN: ${{ inputs.token }}
@@ -96,7 +77,7 @@ runs:
         REVIEW_JSON: ${{ runner.temp }}/sayagaki-review.json
         REVIEW_REPO: ${{ github.workspace }}
       run: >-
-        bash -c 'set +e; sayagaki github-review; code=$?;
+        bash -c 'set +e; python3 -P "${{ github.action_path }}/../../../scripts/sayagaki_ci.py" review; code=$?;
         echo "exit_code=$code" >> "$GITHUB_OUTPUT"; exit "$code"'
 
     - name: Mint the org GitHub App token
@@ -129,7 +110,7 @@ runs:
         PR_NUMBER: ${{ github.event.pull_request.number }}
         PR_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
         REVIEW_JSON: ${{ runner.temp }}/sayagaki-review.json
-      run: sayagaki github-publish
+      run: python3 -P "${{ github.action_path }}/../../../scripts/sayagaki_ci.py" publish
 
     - name: Fail the job on review failure
       if: >-

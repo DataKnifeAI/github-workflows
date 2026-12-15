@@ -8,9 +8,8 @@
 # - variable SAYAGAKI_GH_APP_ID
 # - runner label dkai-nprd
 #
-# Pin `uses:` to a live github-workflows SHA. A SHA that only existed on a
-# deleted branch fails in 0s with empty jobs.
-# Pin `sayagaki_ref` to a publisher that returns 0 after request_changes.
+# Pin `uses:` to a live github-workflows tag or branch (`sayagaki-v1` after
+# that tag exists, otherwise `main`). Do not pin a SHA from a deleted branch.
 
 name: Sayagaki review
 
@@ -25,10 +24,9 @@ permissions:
 
 jobs:
   review:
-    uses: DataKnifeAI/github-workflows/.github/workflows/reusable-sayagaki-review.yml@3d142e88c6514a9fef74fad6c6e4915c5f78a82d
+    uses: DataKnifeAI/github-workflows/.github/workflows/reusable-sayagaki-review.yml@main
     secrets:
       SAYAGAKI_API_TOKEN: ${{ secrets.SAYAGAKI_API_TOKEN }}
       SAYAGAKI_GH_APP_PRIVATE_KEY: ${{ secrets.SAYAGAKI_GH_APP_PRIVATE_KEY }}
     with:
       runner: ${{ vars.SAYAGAKI_RUNNER || 'dkai-nprd' }}
-      sayagaki_ref: 97c368455ac365e8b3e0f4e207aff55b0379fac7
