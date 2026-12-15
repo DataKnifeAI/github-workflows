@@ -3,7 +3,9 @@
 #
 # Org (or repo) requirements:
 # - secret SAYAGAKI_API_TOKEN  (org Actions secret; do not copy from another checkout)
+# - secret SAYAGAKI_GH_APP_PRIVATE_KEY (org; dkai-sayagaki PEM — pass it or inherit)
 # - variable SAYAGAKI_URL      (in-cluster: http://sayagaki.sayagaki.svc.cluster.local)
+# - variable SAYAGAKI_GH_APP_ID
 # - runner label dkai-nprd
 #
 # Pin `uses:` to a live github-workflows SHA. A SHA that only existed on a
@@ -26,6 +28,7 @@ jobs:
     uses: DataKnifeAI/github-workflows/.github/workflows/reusable-sayagaki-review.yml@2071bc5e53ba6593f24b8c0d405645184b68149a
     secrets:
       SAYAGAKI_API_TOKEN: ${{ secrets.SAYAGAKI_API_TOKEN }}
+      SAYAGAKI_GH_APP_PRIVATE_KEY: ${{ secrets.SAYAGAKI_GH_APP_PRIVATE_KEY }}
     with:
       runner: ${{ vars.SAYAGAKI_RUNNER || 'dkai-nprd' }}
       sayagaki_ref: 97c368455ac365e8b3e0f4e207aff55b0379fac7
