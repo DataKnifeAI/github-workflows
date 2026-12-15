@@ -10,6 +10,7 @@
 #
 # Pin `uses:` to a live github-workflows tag or branch (`sayagaki-v1` after
 # that tag exists, otherwise `main`). Do not pin a SHA from a deleted branch.
+# Pin `sayagaki_ref` to a Sayagaki tag or branch (never the pull request head).
 
 name: Sayagaki review
 
@@ -30,3 +31,4 @@ jobs:
       SAYAGAKI_GH_APP_PRIVATE_KEY: ${{ secrets.SAYAGAKI_GH_APP_PRIVATE_KEY }}
     with:
       runner: ${{ vars.SAYAGAKI_RUNNER || 'dkai-nprd' }}
+      sayagaki_ref: main
