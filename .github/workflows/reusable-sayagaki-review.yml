@@ -67,7 +67,7 @@ jobs:
       # workflows repository path, same pattern as verify-game-server@v1.
       # Pin the nested action to the workflows commit that published it.
       # After merge, pin this to @v1 with the reusable workflow.
-      - uses: DataKnifeAI/github-workflows/.github/actions/sayagaki-review@3ad90999ff921ac1e42d8a717ffa459d9f4ed039
+      - uses: DataKnifeAI/github-workflows/.github/actions/sayagaki-review@3cab3a8e0b764425dd54697c59a63cadff11dce7
         with:
           url: ${{ inputs.url || vars.SAYAGAKI_URL }}
           token: ${{ secrets.SAYAGAKI_API_TOKEN }}
