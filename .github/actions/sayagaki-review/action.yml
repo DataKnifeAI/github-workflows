@@ -83,6 +83,9 @@ runs:
 
     - name: Review the pull request diff
       id: review
+      if: >-
+        github.event_name != 'issue_comment' &&
+        github.event_name != 'pull_request_review_comment'
       continue-on-error: true
       shell: bash
       working-directory: ${{ github.workspace }}
@@ -101,12 +104,15 @@ runs:
 
     - name: Mint the org GitHub App token
       if: >-
-        github.event_name == 'pull_request' &&
         inputs.github_app_id != '' &&
         inputs.github_app_private_key != '' &&
         (
-          steps.review.outcome == 'success' ||
-          steps.review.outputs.exit_code == '2'
+          github.event_name == 'issue_comment' ||
+          github.event_name == 'pull_request_review_comment' ||
+          (
+            steps.review.outcome == 'success' ||
+            steps.review.outputs.exit_code == '2'
+          )
         )
       id: app-token
       uses: actions/create-github-app-token@v2
@@ -131,9 +137,34 @@ runs:
         REVIEW_JSON: ${{ runner.temp }}/sayagaki-review.json
       run: sayagaki github-publish
 
+    - name: Handle a review command
+      id: command
+      if: >-
+        github.event_name == 'issue_comment' ||
+        github.event_name == 'pull_request_review_comment'
+      continue-on-error: true
+      shell: bash
+      env:
+        SAYAGAKI_URL: ${{ inputs.url }}
+        SAYAGAKI_API_TOKEN: ${{ inputs.token }}
+        GH_TOKEN: ${{ steps.app-token.outputs.token || github.token }}
+        APPROVE: ${{ inputs.approve }}
+        BASE_REF: ${{ inputs.base_ref || github.base_ref || 'main' }}
+        REVIEW_JSON: ${{ runner.temp }}/sayagaki-review.json
+      run: >-
+        bash -c 'set +e; sayagaki github-command; code=$?;
+        echo "exit_code=$code" >> "$GITHUB_OUTPUT"; exit "$code"'
+
     - name: Fail the job on review failure
       if: >-
         steps.review.outputs.exit_code != '' &&
         steps.review.outputs.exit_code != '0'
       shell: bash
       run: exit ${{ steps.review.outputs.exit_code }}
+
+    - name: Fail the job on command failure
+      if: >-
+        steps.command.outputs.exit_code != '' &&
+        steps.command.outputs.exit_code != '0'
+      shell: bash
+      run: exit ${{ steps.command.outputs.exit_code }}

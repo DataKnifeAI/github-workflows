@@ -16,7 +16,7 @@ on:
         default: DataKnifeAI/sayagaki
       sayagaki_ref:
         description: >-
-          Trusted Sayagaki git ref for pip install (github-review / github-publish).
+          Trusted Sayagaki git ref for pip install (github-review / github-publish / github-command).
           Pin a release tag or branch. Do not use the pull request head.
         type: string
         required: false
@@ -55,10 +55,26 @@ permissions:
 jobs:
   review:
     if: >-
-      github.event_name != 'pull_request' ||
       (
+        github.event_name == 'pull_request' &&
         github.event.pull_request.head.repo.full_name == github.repository &&
         (github.event.pull_request.draft == false || inputs.review_drafts)
+      ) ||
+      github.event_name == 'workflow_dispatch' ||
+      (
+        github.event_name == 'issue_comment' &&
+        github.event.issue.pull_request.url != null &&
+        (
+          contains(github.event.comment.body, '@sayagaki') ||
+          contains(github.event.comment.body, '@dkai-sayagaki')
+        )
+      ) ||
+      (
+        github.event_name == 'pull_request_review_comment' &&
+        (
+          contains(github.event.comment.body, '@sayagaki') ||
+          contains(github.event.comment.body, '@dkai-sayagaki')
+        )
       )
     runs-on: ${{ inputs.runner }}
     steps:
