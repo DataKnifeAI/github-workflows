@@ -102,6 +102,7 @@ runs:
     - name: Mint the org GitHub App token
       if: >-
         github.event_name == 'pull_request' &&
+        inputs.github_app_id != '' &&
         inputs.github_app_private_key != '' &&
         (
           steps.review.outcome == 'success' ||
