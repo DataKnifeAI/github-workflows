@@ -58,7 +58,7 @@ For **mirror** workflows on pull requests, `GITLAB_TOKEN` may be absent; the reu
 - `runner` (default `dkai-nprd`), `url`, `again`, `approve`, `review_drafts`
 - Secret `SAYAGAKI_API_TOKEN`; optional secret `SAYAGAKI_GH_APP_PRIVATE_KEY` plus variable `SAYAGAKI_GH_APP_ID` so `github-publish` runs as `dkai-sayagaki[bot]` and can resolve threads (needs Contents write on the App install). Callers usually set repo variable `SAYAGAKI_URL`.
 
-Copy `docs/examples/sayagaki-review.yml` to `.github/workflows/review.yml`. Pin `uses:` to a live SHA on this repository (`2071bc5e53ba6593f24b8c0d405645184b68149a` on current `main`). Set org Actions secret `SAYAGAKI_API_TOKEN`, org secret `SAYAGAKI_GH_APP_PRIVATE_KEY`, and org variables `SAYAGAKI_URL=http://sayagaki.sayagaki.svc.cluster.local` and `SAYAGAKI_GH_APP_ID`. Pass both secrets from the caller (or `secrets: inherit`). Do not copy tokens from another checkout. Wait until nprd has three Ready reviewers before enabling the caller on product repos.
+Copy `docs/examples/sayagaki-review.yml` to `.github/workflows/review.yml`. Pin `uses:` to a live SHA on this repository (this branch’s reusable is `3d142e88c6514a9fef74fad6c6e4915c5f78a82d`; retarget to `main` after merge). Set org Actions secret `SAYAGAKI_API_TOKEN`, org secret `SAYAGAKI_GH_APP_PRIVATE_KEY`, and org variables `SAYAGAKI_URL=http://sayagaki.sayagaki.svc.cluster.local` and `SAYAGAKI_GH_APP_ID`. Pass both secrets from the caller (or `secrets: inherit`). Do not copy tokens from another checkout. Wait until nprd has three Ready reviewers before enabling the caller on product repos.
 
 ## Inputs (CI / mirror verify)
 

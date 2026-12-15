@@ -25,7 +25,7 @@ permissions:
 
 jobs:
   review:
-    uses: DataKnifeAI/github-workflows/.github/workflows/reusable-sayagaki-review.yml@2071bc5e53ba6593f24b8c0d405645184b68149a
+    uses: DataKnifeAI/github-workflows/.github/workflows/reusable-sayagaki-review.yml@3d142e88c6514a9fef74fad6c6e4915c5f78a82d
     secrets:
       SAYAGAKI_API_TOKEN: ${{ secrets.SAYAGAKI_API_TOKEN }}
       SAYAGAKI_GH_APP_PRIVATE_KEY: ${{ secrets.SAYAGAKI_GH_APP_PRIVATE_KEY }}
