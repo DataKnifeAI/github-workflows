@@ -15,6 +15,15 @@
 # After the publisher that defines `github-command` is on that ref, a whole
 # comment `@sayagaki resolve` or `@sayagaki approve` (or @dkai-sayagaki)
 # dismisses stored findings and can replace CHANGES_REQUESTED.
+#
+# `wait_for` is comma-separated GitHub check names (the job name from
+# `gh pr checks`). Hosted review waits until those succeed. Empty skips the
+# wait. Do not include the Sayagaki job. Examples:
+#   cargo build --release
+#   make verify
+#   npm test
+# Callers must also grant `checks: read` (and `actions: read`) so the gate
+# can list check runs. Comment commands skip the wait.
 
 name: Sayagaki review
 
@@ -29,13 +38,20 @@ on:
 permissions:
   contents: read
   pull-requests: write
+  checks: read
+  actions: read
 
 jobs:
   review:
+    if: >-
+      github.event_name != 'issue_comment' ||
+      github.event.issue.pull_request.url != null
     uses: DataKnifeAI/github-workflows/.github/workflows/sayagaki-review.yml@main
     secrets:
       SAYAGAKI_API_TOKEN: ${{ secrets.SAYAGAKI_API_TOKEN }}
       SAYAGAKI_GH_APP_PRIVATE_KEY: ${{ secrets.SAYAGAKI_GH_APP_PRIVATE_KEY }}
     with:
       runner: ${{ vars.SAYAGAKI_RUNNER || 'dkai-nprd' }}
-      sayagaki_ref: main
+      sayagaki_ref: ${{ vars.SAYAGAKI_REF || 'main' }}
+      review_drafts: true
+      wait_for: ""

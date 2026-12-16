@@ -42,6 +42,18 @@ on:
         type: boolean
         required: false
         default: false
+      wait_for:
+        description: >-
+          Comma-separated GitHub check names that must succeed before hosted
+          review (pull_request only). Empty skips the wait.
+        type: string
+        required: false
+        default: ""
+      wait_timeout_seconds:
+        description: Seconds to wait for required checks before failing the gate.
+        type: number
+        required: false
+        default: 1800
     secrets:
       SAYAGAKI_API_TOKEN:
         required: true
@@ -63,3 +75,5 @@ jobs:
       again: ${{ inputs.again }}
       approve: ${{ inputs.approve }}
       review_drafts: ${{ inputs.review_drafts }}
+      wait_for: ${{ inputs.wait_for }}
+      wait_timeout_seconds: ${{ inputs.wait_timeout_seconds }}

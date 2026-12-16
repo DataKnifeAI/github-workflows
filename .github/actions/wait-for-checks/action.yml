@@ -1,0 +1,40 @@
+---
+name: Wait for checks
+description: >-
+  Block until named GitHub Actions check runs on the pull request head have
+  succeeded. Used so Sayagaki review starts after lint and unit tests.
+
+inputs:
+  wait_for:
+    description: Comma-separated check names (job name from gh pr checks).
+    required: true
+  sha:
+    description: Commit SHA to poll. Pull request head SHA in CI.
+    required: true
+  timeout_seconds:
+    description: Give up after this many seconds.
+    required: false
+    default: "1800"
+  appear_seconds:
+    description: Fail if required checks have not been queued by this time.
+    required: false
+    default: "600"
+  poll_seconds:
+    description: Seconds between GitHub API polls.
+    required: false
+    default: "15"
+
+runs:
+  using: composite
+  steps:
+    - name: Wait for required checks
+      shell: bash
+      env:
+        WAIT_FOR: ${{ inputs.wait_for }}
+        SHA: ${{ inputs.sha }}
+        TIMEOUT_SECONDS: ${{ inputs.timeout_seconds }}
+        APPEAR_SECONDS: ${{ inputs.appear_seconds }}
+        POLL_SECONDS: ${{ inputs.poll_seconds }}
+        GH_TOKEN: ${{ github.token }}
+        GITHUB_REPOSITORY: ${{ github.repository }}
+      run: python3 "${GITHUB_ACTION_PATH}/wait_for_checks.py"
