@@ -103,14 +103,16 @@ jobs:
           (
             contains(github.event.comment.body, '@sayagaki') ||
             contains(github.event.comment.body, '@dkai-sayagaki')
-          )
+          ) &&
+          contains(fromJSON('["OWNER","MEMBER","COLLABORATOR"]'), github.event.comment.author_association)
         ) ||
         (
           github.event_name == 'pull_request_review_comment' &&
           (
             contains(github.event.comment.body, '@sayagaki') ||
             contains(github.event.comment.body, '@dkai-sayagaki')
-          )
+          ) &&
+          contains(fromJSON('["OWNER","MEMBER","COLLABORATOR"]'), github.event.comment.author_association)
         )
       )
     runs-on: ${{ inputs.runner }}
