@@ -41,6 +41,20 @@ on:
         type: boolean
         required: false
         default: true
+      wait_for:
+        description: >-
+          Comma-separated GitHub check names that must succeed before hosted
+          review (pull_request only). Empty skips the wait. Use the job name
+          from `gh pr checks` (for example `cargo build --release` or
+          `make verify`). Do not include the Sayagaki job itself.
+        type: string
+        required: false
+        default: ""
+      wait_timeout_seconds:
+        description: Seconds to wait for required checks before failing the gate.
+        type: number
+        required: false
+        default: 1800
     secrets:
       SAYAGAKI_API_TOKEN:
         required: true
@@ -51,29 +65,52 @@ on:
 permissions:
   contents: read
   pull-requests: write
+  checks: read
+  actions: read
 
 jobs:
-  review:
+  wait_for_ci:
+    name: Wait for lint and tests
     if: >-
+      github.event_name == 'pull_request' &&
+      inputs.wait_for != '' &&
+      github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - uses: DataKnifeAI/github-workflows/.github/actions/wait-for-checks@main
+        with:
+          wait_for: ${{ inputs.wait_for }}
+          sha: ${{ github.event.pull_request.head.sha }}
+          timeout_seconds: ${{ inputs.wait_timeout_seconds }}
+
+  review:
+    needs: [wait_for_ci]
+    if: >-
+      always() &&
+      !cancelled() &&
+      (needs.wait_for_ci.result == 'success' || needs.wait_for_ci.result == 'skipped') &&
       (
-        github.event_name == 'pull_request' &&
-        github.event.pull_request.head.repo.full_name == github.repository &&
-        (github.event.pull_request.draft == false || inputs.review_drafts)
-      ) ||
-      github.event_name == 'workflow_dispatch' ||
-      (
-        github.event_name == 'issue_comment' &&
-        github.event.issue.pull_request.url != null &&
         (
-          contains(github.event.comment.body, '@sayagaki') ||
-          contains(github.event.comment.body, '@dkai-sayagaki')
-        )
-      ) ||
-      (
-        github.event_name == 'pull_request_review_comment' &&
+          github.event_name == 'pull_request' &&
+          github.event.pull_request.head.repo.full_name == github.repository &&
+          (github.event.pull_request.draft == false || inputs.review_drafts)
+        ) ||
+        github.event_name == 'workflow_dispatch' ||
         (
-          contains(github.event.comment.body, '@sayagaki') ||
-          contains(github.event.comment.body, '@dkai-sayagaki')
+          github.event_name == 'issue_comment' &&
+          github.event.issue.pull_request.url != null &&
+          (
+            contains(github.event.comment.body, '@sayagaki') ||
+            contains(github.event.comment.body, '@dkai-sayagaki')
+          )
+        ) ||
+        (
+          github.event_name == 'pull_request_review_comment' &&
+          (
+            contains(github.event.comment.body, '@sayagaki') ||
+            contains(github.event.comment.body, '@dkai-sayagaki')
+          )
         )
       )
     runs-on: ${{ inputs.runner }}
