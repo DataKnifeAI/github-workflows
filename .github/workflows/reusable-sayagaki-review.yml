@@ -1,5 +1,6 @@
 ---
-name: Reusable Sayagaki review
+# Compatibility alias. New callers use sayagaki-review.yml.
+name: Sayagaki review
 
 on:
   workflow_call:
@@ -48,46 +49,17 @@ on:
         description: dkai-sayagaki private key. Empty publishes with GITHUB_TOKEN.
         required: false
 
-permissions:
-  contents: read
-  pull-requests: write
-
 jobs:
   review:
-    if: >-
-      (
-        github.event_name == 'pull_request' &&
-        github.event.pull_request.head.repo.full_name == github.repository &&
-        (github.event.pull_request.draft == false || inputs.review_drafts)
-      ) ||
-      github.event_name == 'workflow_dispatch' ||
-      (
-        github.event_name == 'issue_comment' &&
-        github.event.issue.pull_request.url != null &&
-        (
-          contains(github.event.comment.body, '@sayagaki') ||
-          contains(github.event.comment.body, '@dkai-sayagaki')
-        )
-      ) ||
-      (
-        github.event_name == 'pull_request_review_comment' &&
-        (
-          contains(github.event.comment.body, '@sayagaki') ||
-          contains(github.event.comment.body, '@dkai-sayagaki')
-        )
-      )
-    runs-on: ${{ inputs.runner }}
-    steps:
-      # Called workflows resolve `./` against the caller checkout. Use the
-      # workflows repository path, same pattern as verify-game-server@v1.
-      # Pin the nested action to the workflows commit that published it.
-      - uses: DataKnifeAI/github-workflows/.github/actions/sayagaki-review@3cab3a8e0b764425dd54697c59a63cadff11dce7
-        with:
-          url: ${{ inputs.url || vars.SAYAGAKI_URL }}
-          token: ${{ secrets.SAYAGAKI_API_TOKEN }}
-          again: ${{ inputs.again }}
-          approve: ${{ inputs.approve }}
-          sayagaki_repository: ${{ inputs.sayagaki_repository }}
-          sayagaki_ref: ${{ inputs.sayagaki_ref }}
-          github_app_id: ${{ vars.SAYAGAKI_GH_APP_ID }}
-          github_app_private_key: ${{ secrets.SAYAGAKI_GH_APP_PRIVATE_KEY }}
+    uses: DataKnifeAI/github-workflows/.github/workflows/sayagaki-review.yml@main
+    secrets:
+      SAYAGAKI_API_TOKEN: ${{ secrets.SAYAGAKI_API_TOKEN }}
+      SAYAGAKI_GH_APP_PRIVATE_KEY: ${{ secrets.SAYAGAKI_GH_APP_PRIVATE_KEY }}
+    with:
+      runner: ${{ inputs.runner }}
+      sayagaki_repository: ${{ inputs.sayagaki_repository }}
+      sayagaki_ref: ${{ inputs.sayagaki_ref }}
+      url: ${{ inputs.url }}
+      again: ${{ inputs.again }}
+      approve: ${{ inputs.approve }}
+      review_drafts: ${{ inputs.review_drafts }}

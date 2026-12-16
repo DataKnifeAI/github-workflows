@@ -47,7 +47,8 @@ jobs:
 | `.yamllint-gitlab-ci.yml` | Shared yamllint config for GitLab CI files |
 | `reusable-game-server-security.yml` | Build image + Trivy SARIF upload (GitHub Security tab) |
 | `.github/actions/sayagaki-review` | Hosted Sayagaki diff review + GitHub pull request submission |
-| `reusable-sayagaki-review.yml` | Reusable **review** job for pull requests (nprd runner, `SAYAGAKI_API_TOKEN`, org App token for publish) |
+| `sayagaki-review.yml` | **Sayagaki review** job for pull requests (nprd runner, `SAYAGAKI_API_TOKEN`, org App token for publish) |
+| `reusable-sayagaki-review.yml` | Alias that calls `sayagaki-review.yml@main` so existing `@main` callers keep resolving |
 
 For **mirror** workflows on pull requests, `GITLAB_TOKEN` may be absent; the reusable workflow declares that secret as **optional** so the verify gate still runs. The push job only runs on `main` and will fail there if the token is missing.
 
