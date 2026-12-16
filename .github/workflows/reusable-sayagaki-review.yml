@@ -81,7 +81,9 @@ jobs:
       # Called workflows resolve `./` against the caller checkout. Use the
       # workflows repository path, same pattern as verify-game-server@v1.
       # Pin the nested action to the workflows commit that published it.
-      - uses: DataKnifeAI/github-workflows/.github/actions/sayagaki-review@3cab3a8e0b764425dd54697c59a63cadff11dce7
+      # 6a4664f is github-workflows main after PYTHONPATH + github-command (#13).
+      # Do not pin this uses: line to the commit that contains this pin.
+      - uses: DataKnifeAI/github-workflows/.github/actions/sayagaki-review@6a4664f7d605b54ea9d44e5502fbb004d4ad4eeb
         with:
           url: ${{ inputs.url || vars.SAYAGAKI_URL }}
           token: ${{ secrets.SAYAGAKI_API_TOKEN }}
