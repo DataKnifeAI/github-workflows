@@ -64,7 +64,7 @@ For **mirror** workflows on pull requests, `GITLAB_TOKEN` may be absent; the reu
 
 Copy `docs/examples/sayagaki-review.yml` to `.github/workflows/review.yml`. Pin `uses:` to `@main` until `sayagaki-v1` exists, then pin that tag (do not move game-server `v1` for this). Set `sayagaki_ref` to `${{ vars.SAYAGAKI_REF || 'main' }}`. Set `wait_for` to the lint and unit-test job names for that repo. Set org Actions secret `SAYAGAKI_API_TOKEN`, org secret `SAYAGAKI_GH_APP_PRIVATE_KEY`, and org variables `SAYAGAKI_URL=http://sayagaki.sayagaki.svc.cluster.local` and `SAYAGAKI_GH_APP_ID`. Pass both secrets from the caller (or `secrets: inherit`). Do not copy tokens from another checkout. Wait until nprd has three Ready reviewers before enabling the caller on product repos.
 
-Review talks to the hosted Sayagaki **HTTP API** (`POST /v1/review`). Publish talks to **GitHub REST + GraphQL** via `sayagaki github-publish`. Neither uses MCP.
+Review talks to the hosted Sayagaki **HTTP API** (`POST /v1/review`). Publish talks to **GitHub REST + GraphQL** via `sayagaki github-publish` on `pull_request` and `workflow_dispatch` (dispatch looks up the open PR for `github.sha`). Comment events use `github-command`. Do not copy an in-repo `publish-dispatch` job. Neither uses MCP.
 
 ## Inputs (CI / mirror verify)
 
