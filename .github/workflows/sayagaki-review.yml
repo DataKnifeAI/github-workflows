@@ -37,10 +37,10 @@ on:
         required: false
         default: true
       review_drafts:
-        description: Review draft pull requests. Default is off.
+        description: Review draft pull requests. Default is on so CI runs on every same-repo PR.
         type: boolean
         required: false
-        default: false
+        default: true
     secrets:
       SAYAGAKI_API_TOKEN:
         required: true
