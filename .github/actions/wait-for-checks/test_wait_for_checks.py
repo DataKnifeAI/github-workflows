@@ -20,6 +20,17 @@ class ParseNamesTests(unittest.TestCase):
             ["cargo build --release", "make verify"],
         )
 
+    def test_keeps_commas_inside_matrix_suffix(self) -> None:
+        self.assertEqual(
+            parse_names(
+                "test (ubuntu-latest, 1.23), test (ubuntu-latest, 1.24)"
+            ),
+            [
+                "test (ubuntu-latest, 1.23)",
+                "test (ubuntu-latest, 1.24)",
+            ],
+        )
+
 
 class MatchTests(unittest.TestCase):
     def test_exact_and_workflow_prefix(self) -> None:

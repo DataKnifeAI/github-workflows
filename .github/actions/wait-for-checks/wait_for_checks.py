@@ -36,13 +36,32 @@ class CheckRun:
 
 
 def parse_names(raw: str) -> list[str]:
+    """Split comma-separated check titles without breaking matrix suffixes.
+
+    GitHub names matrix jobs ``test (ubuntu-latest, 1.24)``. A naive
+    ``str.split(",")`` waits for titles that never exist.
+    """
     names: list[str] = []
     seen: set[str] = set()
-    for part in raw.split(","):
-        name = part.strip()
-        if not name or name in seen:
-            continue
-        seen.add(name)
+    buf: list[str] = []
+    depth = 0
+    for ch in raw:
+        if ch == "(":
+            depth += 1
+            buf.append(ch)
+        elif ch == ")":
+            depth = max(depth - 1, 0)
+            buf.append(ch)
+        elif ch == "," and depth == 0:
+            name = "".join(buf).strip()
+            buf = []
+            if name and name not in seen:
+                seen.add(name)
+                names.append(name)
+        else:
+            buf.append(ch)
+    name = "".join(buf).strip()
+    if name and name not in seen:
         names.append(name)
     return names
 
