@@ -3,7 +3,7 @@
 #
 # Caller:
 #   include:
-#     - project: dk-raas/dkai/devops/github-workflows
+#     - project: dk-raas/dkai/devops/templates
 #       file:
 #         - /gitlab/publish.yml
 #         - /gitlab/deploy.yml

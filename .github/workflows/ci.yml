@@ -32,4 +32,4 @@ jobs:
     uses: ./.github/workflows/mirror.yml
     secrets: inherit
     with:
-      gitlab_mirror_path: dk-raas/dkai/devops/github-workflows
+      gitlab_mirror_path: dk-raas/dkai/devops/templates

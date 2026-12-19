@@ -91,11 +91,11 @@ jobs:
 
 ## GitLab caller
 
-Mirror this repo to `dk-raas/dkai/devops/github-workflows`, then:
+Mirror this repo to `dk-raas/dkai/devops/templates`, then:
 
 ```yaml
 include:
-  - project: dk-raas/dkai/devops/github-workflows
+  - project: dk-raas/dkai/devops/templates
     file: /gitlab/publish.yml
     # add /gitlab/deploy.yml only when this repo applies to a cluster from GitLab
 

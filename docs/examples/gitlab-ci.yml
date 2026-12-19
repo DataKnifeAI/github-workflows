@@ -2,7 +2,7 @@
 # Publish = Harbor image. Deploy = kubectl (omit if GitOps applies).
 
 include:
-  - project: dk-raas/dkai/devops/github-workflows
+  - project: dk-raas/dkai/devops/templates
     file:
       - /gitlab/publish.yml
       # - /gitlab/deploy.yml
