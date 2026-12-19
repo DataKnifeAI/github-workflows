@@ -39,9 +39,10 @@ Do not wait on mirror, Trivy, or e2e.
 | `.github/actions/sayagaki-review` | Review + GitHub publish |
 | `.github/actions/verify-game-server` | Used by `lint-k8s.yml` |
 
-Old `reusable-*` paths stay as aliases so existing `@main` callers keep resolving.
-`reusable-game-server-mirror.yml` and `reusable-game-server-security.yml` stay as
-the combined leftover files (nobody uses them today).
+Old `reusable-*` paths stay so existing `@main` / `@v1` callers keep resolving.
+They are **copies**, not nested `uses:`, so check titles do not gain an extra
+prefix. `reusable-game-server-mirror.yml` and `reusable-game-server-security.yml`
+stay as the combined leftover files (nobody uses them today).
 
 ## GitHub caller
 

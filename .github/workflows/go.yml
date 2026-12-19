@@ -66,10 +66,12 @@ jobs:
           RACE: ${{ inputs.race }}
         run: |
           set -euo pipefail
-          extra=()
-          if [ "$RACE" = "true" ]; then extra+=(-race); fi
           # shellcheck disable=SC2086
-          go test "${extra[@]}" $TEST_ARGS
+          if [ "$RACE" = "true" ]; then
+            go test -race $TEST_ARGS
+          else
+            go test $TEST_ARGS
+          fi
 
   build:
     name: build

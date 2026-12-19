@@ -22,15 +22,16 @@ CANONICAL = (
     "ci.yml",
 )
 
+# Copies, not nested uses: extra wrapping would change check titles.
+COPIES = {
+    "reusable-gitlab-mirror-push.yml",
+    "reusable-lint-gitlab-ci.yml",
+    "reusable-game-server-ci.yml",
+}
 ALIASES = {
-    "reusable-gitlab-mirror-push.yml": "mirror.yml",
-    "reusable-lint-gitlab-ci.yml": "lint-gitlab-ci.yml",
-    "reusable-game-server-ci.yml": "lint-k8s.yml",
     "reusable-sayagaki-review.yml": "sayagaki-review.yml",
     "review.yml": "sayagaki-review.yml",
 }
-
-# Combined leftovers: verify+mirror and Trivy. Do not add more reusable-* names.
 LEGACY = {
     "reusable-game-server-mirror.yml",
     "reusable-game-server-security.yml",
@@ -86,10 +87,18 @@ def test_sayagaki_implementation_stays_in_canonical_file() -> None:
     assert "wait-for-checks@main" in text
 
 
+def test_copies_keep_inline_jobs() -> None:
+    for name in COPIES:
+        text = (WF / name).read_text(encoding="utf-8")
+        assert "uses: ./.github/workflows/" not in text, name
+        assert (WF / name).is_file()
+
+
 def test_no_new_reusable_prefix_on_language_files() -> None:
+    known = set(ALIASES) | LEGACY | COPIES
     for path in WF.glob("*.yml"):
         if path.name.startswith("reusable-"):
-            assert path.name in ALIASES or path.name in LEGACY, path.name
+            assert path.name in known, path.name
 
 
 if __name__ == "__main__":
