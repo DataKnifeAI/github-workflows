@@ -1,0 +1,67 @@
+---
+# Compatibility alias of sayagaki-review.yml (same commit).
+# Product repos still copy docs/examples/sayagaki-review.yml to their
+# own review.yml caller; that file is not this one.
+name: Sayagaki review
+
+on:
+  workflow_call:
+    inputs:
+      runner:
+        type: string
+        required: false
+        default: dkai-nprd
+      sayagaki_repository:
+        type: string
+        required: false
+        default: DataKnifeAI/sayagaki
+      sayagaki_ref:
+        type: string
+        required: false
+        default: main
+      url:
+        type: string
+        required: false
+        default: ""
+      again:
+        type: boolean
+        required: false
+        default: false
+      approve:
+        type: boolean
+        required: false
+        default: true
+      review_drafts:
+        type: boolean
+        required: false
+        default: true
+      wait_for:
+        type: string
+        required: false
+        default: ""
+      wait_timeout_seconds:
+        type: number
+        required: false
+        default: 1800
+    secrets:
+      SAYAGAKI_API_TOKEN:
+        required: true
+      SAYAGAKI_GH_APP_PRIVATE_KEY:
+        required: false
+
+jobs:
+  review:
+    uses: ./.github/workflows/sayagaki-review.yml
+    secrets:
+      SAYAGAKI_API_TOKEN: ${{ secrets.SAYAGAKI_API_TOKEN }}
+      SAYAGAKI_GH_APP_PRIVATE_KEY: ${{ secrets.SAYAGAKI_GH_APP_PRIVATE_KEY }}
+    with:
+      runner: ${{ inputs.runner }}
+      sayagaki_repository: ${{ inputs.sayagaki_repository }}
+      sayagaki_ref: ${{ inputs.sayagaki_ref }}
+      url: ${{ inputs.url }}
+      again: ${{ inputs.again }}
+      approve: ${{ inputs.approve }}
+      review_drafts: ${{ inputs.review_drafts }}
+      wait_for: ${{ inputs.wait_for }}
+      wait_timeout_seconds: ${{ inputs.wait_timeout_seconds }}

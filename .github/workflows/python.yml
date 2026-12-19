@@ -1,0 +1,78 @@
+---
+# GitHub: lint + test. Skip a separate build (interpreted). Docker is GitLab.
+name: Python
+
+on:
+  workflow_call:
+    inputs:
+      lint:
+        type: boolean
+        required: false
+        default: true
+      test:
+        type: boolean
+        required: false
+        default: true
+      python_version:
+        type: string
+        required: false
+        default: "3.13"
+      install:
+        type: string
+        required: false
+        default: pip install -e ".[dev]"
+      lint_command:
+        type: string
+        required: false
+        default: ruff check .
+      test_command:
+        type: string
+        required: false
+        default: pytest
+      mypy:
+        type: boolean
+        required: false
+        default: false
+      mypy_command:
+        type: string
+        required: false
+        default: mypy .
+
+permissions:
+  contents: read
+
+jobs:
+  lint:
+    name: lint
+    if: ${{ inputs.lint }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v6
+        with:
+          python-version: ${{ inputs.python_version }}
+      - name: Install
+        run: |
+          python -m pip install --upgrade pip
+          ${{ inputs.install }}
+      - name: lint
+        run: ${{ inputs.lint_command }}
+      - name: mypy
+        if: ${{ inputs.mypy }}
+        run: ${{ inputs.mypy_command }}
+
+  test:
+    name: test
+    if: ${{ inputs.test }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v6
+        with:
+          python-version: ${{ inputs.python_version }}
+      - name: Install
+        run: |
+          python -m pip install --upgrade pip
+          ${{ inputs.install }}
+      - name: test
+        run: ${{ inputs.test_command }}

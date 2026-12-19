@@ -1,0 +1,33 @@
+# Dogfood caller for this catalog repo. Product repos copy
+# docs/examples/sayagaki-review.yml to their own review.yml.
+
+name: Sayagaki review
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
+  issue_comment:
+    types: [created]
+  pull_request_review_comment:
+    types: [created]
+
+permissions:
+  contents: read
+  pull-requests: write
+  checks: read
+  actions: read
+
+jobs:
+  review:
+    if: >-
+      github.event_name != 'issue_comment' ||
+      github.event.issue.pull_request.url != null
+    uses: ./.github/workflows/sayagaki-review.yml
+    secrets:
+      SAYAGAKI_API_TOKEN: ${{ secrets.SAYAGAKI_API_TOKEN }}
+      SAYAGAKI_GH_APP_PRIVATE_KEY: ${{ secrets.SAYAGAKI_GH_APP_PRIVATE_KEY }}
+    with:
+      runner: ${{ vars.SAYAGAKI_RUNNER || 'dkai-nprd' }}
+      sayagaki_ref: main
+      review_drafts: true
+      wait_for: yaml / lint, gitlab-ci / yamllint (GitLab CI), catalog

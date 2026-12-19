@@ -1,0 +1,84 @@
+---
+# GitHub: lint, test, optional compile. Docker publish is GitLab.
+name: Go
+
+on:
+  workflow_call:
+    inputs:
+      lint:
+        type: boolean
+        required: false
+        default: true
+      test:
+        type: boolean
+        required: false
+        default: true
+      build:
+        type: boolean
+        required: false
+        default: true
+      golangci_version:
+        type: string
+        required: false
+        default: v2.12.2
+      race:
+        type: boolean
+        required: false
+        default: false
+      build_command:
+        type: string
+        required: false
+        default: go build ./...
+      test_args:
+        type: string
+        required: false
+        default: ./...
+
+permissions:
+  contents: read
+
+jobs:
+  lint:
+    name: lint
+    if: ${{ inputs.lint }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v6
+        with:
+          go-version-file: go.mod
+      - uses: golangci/golangci-lint-action@v9
+        with:
+          version: ${{ inputs.golangci_version }}
+
+  test:
+    name: test
+    if: ${{ inputs.test }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v6
+        with:
+          go-version-file: go.mod
+      - name: go test
+        env:
+          TEST_ARGS: ${{ inputs.test_args }}
+          RACE: ${{ inputs.race }}
+        run: |
+          set -euo pipefail
+          extra=()
+          if [ "$RACE" = "true" ]; then extra+=(-race); fi
+          # shellcheck disable=SC2086
+          go test "${extra[@]}" $TEST_ARGS
+
+  build:
+    name: build
+    if: ${{ inputs.build }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v6
+        with:
+          go-version-file: go.mod
+      - name: go build
+        run: ${{ inputs.build_command }}

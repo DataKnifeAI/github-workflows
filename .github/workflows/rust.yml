@@ -1,0 +1,67 @@
+---
+# GitHub: lint (fmt+clippy) + test. cargo test already compiles.
+name: Rust
+
+on:
+  workflow_call:
+    inputs:
+      lint:
+        type: boolean
+        required: false
+        default: true
+      test:
+        type: boolean
+        required: false
+        default: true
+      lint_command:
+        type: string
+        required: false
+        default: ""
+      test_command:
+        type: string
+        required: false
+        default: cargo test --locked
+      toolchain:
+        type: string
+        required: false
+        default: stable
+
+permissions:
+  contents: read
+
+jobs:
+  lint:
+    name: lint
+    if: ${{ inputs.lint }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          toolchain: ${{ inputs.toolchain }}
+          components: rustfmt, clippy
+      - uses: Swatinem/rust-cache@v2
+      - name: lint
+        env:
+          LINT_COMMAND: ${{ inputs.lint_command }}
+        run: |
+          set -euo pipefail
+          if [ -n "$LINT_COMMAND" ]; then
+            eval "$LINT_COMMAND"
+          else
+            cargo fmt --all -- --check
+            cargo clippy --all-targets --locked -- -D warnings
+          fi
+
+  test:
+    name: test
+    if: ${{ inputs.test }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          toolchain: ${{ inputs.toolchain }}
+      - uses: Swatinem/rust-cache@v2
+      - name: test
+        run: ${{ inputs.test_command }}

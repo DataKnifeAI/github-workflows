@@ -2,83 +2,141 @@
 
 ![Reusable GitHub Actions workflows](docs/assets/github-workflows-hero.jpg)
 
+Shared **GitHub** workflows (lint / test / build / review / mirror) and **GitLab**
+templates (publish / deploy). Edit here; product repos are thin callers.
 
-Reusable **workflows** (`workflow_call`) and a **composite action** shared across DataKnife repositories (game server containers, GitLab mirrors, security scans, GitLab CI lint).
+Pin a **tag** in callers once a family is stable (`go-v1`, `harbor-v1`). `@main`
+until then. Do not SHA-pin while tracking `@main`.
 
-## Consumers
+## Split
 
-Pin a **tag** (for example `v1`) in caller repos; avoid floating `@main` in branch protection once stable. `@main` is fine until the first tag for newer workflows (e.g. GitLab CI lint).
+| Where | Jobs | Not |
+| --- | --- | --- |
+| **GitHub** | `lint`, `test`, `build` (compile only), `review`, `mirror` | Docker/Harbor, cluster apply |
+| **GitLab** | `publish` (BuildKit + Harbor), `deploy` (kubectl) | Language tests (already ran on GitHub) |
+
+Do not lint or test twice. Do not wait on mirror, Trivy, or e2e for review.
+`wait_for` is the check titles after reusable wrapping (`go / lint, go / test`).
+Do not wait on mirror, Trivy, or e2e.
+
+## Names
+
+| File | Purpose |
+| --- | --- |
+| `go.yml` | golangci-lint, `go test`, `go build` |
+| `python.yml` | ruff (+ optional mypy), pytest. No separate build. |
+| `rust.yml` | fmt+clippy, `cargo test`. No extra build. |
+| `node.yml` | npm lint, test, build |
+| `yaml.yml` | yamllint of given paths |
+| `lint-k8s.yml` | Hadolint, shellcheck, markdown, yaml, kustomize |
+| `lint-gitlab-ci.yml` | GitLab CI duplicate keys |
+| `mirror.yml` | Push to GitLab on `main` |
+| `sayagaki-review.yml` | Hosted review (`review.yml` is an alias) |
+| `gitlab/publish.yml` | Harbor BuildKit |
+| `gitlab/deploy.yml` | `kubectl set image` + rollout |
+| `.github/actions/push-gitlab-mirror` | git push helper |
+| `.github/actions/wait-for-checks` | Poll named checks |
+| `.github/actions/sayagaki-review` | Review + GitHub publish |
+| `.github/actions/verify-game-server` | Used by `lint-k8s.yml` |
+
+Old `reusable-*` paths stay as aliases so existing `@main` callers keep resolving.
+`reusable-game-server-mirror.yml` and `reusable-game-server-security.yml` stay as
+the combined leftover files (nobody uses them today).
+
+## GitHub caller
+
+Two workflow files (review cannot `needs:` a job in another file; comment
+commands must not re-run tests):
+
+`.github/workflows/ci.yml`
 
 ```yaml
+name: CI
+on:
+  push:
+    branches: [main]
+  pull_request:
+
 jobs:
-  verify:
-    uses: DataKnifeAI/github-workflows/.github/workflows/reusable-game-server-ci.yml@v1
+  go:
+    uses: DataKnifeAI/github-workflows/.github/workflows/go.yml@main
+  mirror:
+    needs: [go]
+    uses: DataKnifeAI/github-workflows/.github/workflows/mirror.yml@main
     secrets: inherit
+    with:
+      gitlab_mirror_path: dk-raas/dkai/game-servers/palworld-operator
 ```
 
-### Lint GitLab CI (yamllint / duplicate keys)
+`.github/workflows/review.yml` — copy `docs/examples/sayagaki-review.yml` and set:
 
-Catches YAML footguns—especially **duplicate job keys**, which GitLab silently keeps the last of—without a GitLab token. Shared config: `.yamllint-gitlab-ci.yml` (`key-duplicates` on; style rules off).
+```yaml
+      wait_for: go / lint, go / test
+```
 
-**Freya** is the first caller: thin path-filtered workflow → this reusable `@main` for `.gitlab-ci.yml` and `legacy/.gitlab-ci.yml`.
+Turn **off** jobs you do not need (`build: false` on Go libraries, `lint: false`
+if a language has no linter yet). Ubuntu only. One language version unless the
+repo actually needs a matrix.
 
-Other repos:
+Freya GitLab CI lint:
 
 ```yaml
 jobs:
   lint-gitlab-ci:
-    uses: DataKnifeAI/github-workflows/.github/workflows/reusable-lint-gitlab-ci.yml@main
+    uses: DataKnifeAI/github-workflows/.github/workflows/lint-gitlab-ci.yml@main
     with:
       path: .gitlab-ci.yml
-      # optional: space-separated, e.g. ".gitlab-ci.yml legacy/.gitlab-ci.yml"
-      # optional: config_path: .yamllint-gitlab-ci.yml  # local override; else shared @main
 ```
 
-## Contents
+## GitLab caller
 
-| Path | Purpose |
-|------|---------|
-| `.github/actions/verify-game-server` | Shellcheck, Hadolint (configurable), Markdownlint, Yamllint, `kubectl kustomize` |
-| `.github/actions/push-gitlab-mirror` | Shared **git push** to `gitlab.com/{path}.git` with oauth2 token |
-| `reusable-game-server-ci.yml` | Single **Verify** job for PRs and `main` |
-| `reusable-game-server-mirror.yml` | Verify gate + optional push to GitLab mirror on `main` |
-| `reusable-gitlab-mirror-push.yml` | Reusable **push-only** mirror (call after your CI jobs succeed) |
-| `reusable-lint-gitlab-ci.yml` | Yamllint GitLab CI YAML (`key-duplicates`); Freya + other callers |
-| `.yamllint-gitlab-ci.yml` | Shared yamllint config for GitLab CI files |
-| `reusable-game-server-security.yml` | Build image + Trivy SARIF upload (GitHub Security tab) |
-| `.github/actions/sayagaki-review` | Hosted Sayagaki diff review + GitHub pull request submission |
-| `.github/actions/wait-for-checks` | Poll GitHub check runs until named lint/test jobs succeed |
-| `sayagaki-review.yml` | **Sayagaki review** job for pull requests (nprd runner, `SAYAGAKI_API_TOKEN`, org App token for publish) |
-| `reusable-sayagaki-review.yml` | Alias that calls `sayagaki-review.yml@main` so existing `@main` callers keep resolving |
+Mirror this repo to `dk-raas/dkai/devops/github-workflows`, then:
 
-For **mirror** workflows on pull requests, `GITLAB_TOKEN` may be absent; the reusable workflow declares that secret as **optional** so the verify gate still runs. The push job only runs on `main` and will fail there if the token is missing.
+```yaml
+include:
+  - project: dk-raas/dkai/devops/github-workflows
+    file: /gitlab/publish.yml
+    # add /gitlab/deploy.yml only when this repo applies to a cluster from GitLab
 
-## Inputs (Sayagaki review)
+variables:
+  IMAGE_NAME: palworld-operator
+  # K8S_NAMESPACE / DEPLOYMENT_NAME required for deploy.yml
+```
 
-- `sayagaki_repository` (default `DataKnifeAI/sayagaki`)
-- `sayagaki_ref` — trusted Sayagaki git ref on `PYTHONPATH` for `github-publish` (a release tag or branch; default `main`; not the pull request head). No pip.
-- `runner` (default `dkai-nprd`), `url`, `again`, `approve`, `review_drafts`
-- `wait_for` — comma-separated GitHub check names (job name from `gh pr checks`) that must succeed before hosted review. Empty skips the wait. Pull requests only; `@sayagaki` comment commands skip the wait. Callers need `checks: read` (and `actions: read`) on the workflow `permissions:` block.
-- `wait_timeout_seconds` (default `1800`)
-- Secret `SAYAGAKI_API_TOKEN`; optional secret `SAYAGAKI_GH_APP_PRIVATE_KEY` plus variable `SAYAGAKI_GH_APP_ID` so `github-publish` runs as `dkai-sayagaki[bot]` and can resolve threads (needs Contents write on the App install). Callers usually set repo/org variable `SAYAGAKI_URL`.
+Harbor credentials stay group CI vars on `dk-raas/dkai`. Do not add GitHub
+`HARBOR_*` secrets. Game operators usually **publish only**; GitOps applies.
+Freya faceless / High Command blue-green stay in-repo until they match
+`deploy.yml`.
 
-Copy `docs/examples/sayagaki-review.yml` to `.github/workflows/review.yml`. Pin `uses:` to `@main` until `sayagaki-v1` exists, then pin that tag (do not move game-server `v1` for this). Set `sayagaki_ref` to `${{ vars.SAYAGAKI_REF || 'main' }}`. Set `wait_for` to the lint and unit-test job names for that repo. Set org Actions secret `SAYAGAKI_API_TOKEN`, org secret `SAYAGAKI_GH_APP_PRIVATE_KEY`, and org variables `SAYAGAKI_URL=http://sayagaki.sayagaki.svc.cluster.local` and `SAYAGAKI_GH_APP_ID`. Pass both secrets from the caller (or `secrets: inherit`). Do not copy tokens from another checkout. Wait until nprd has three Ready reviewers before enabling the caller on product repos.
+## Enablement
 
-Review talks to the hosted Sayagaki **HTTP API** (`POST /v1/review`). Publish talks to **GitHub REST + GraphQL** via `sayagaki github-publish` on `pull_request` and `workflow_dispatch` (dispatch looks up the open PR for `github.sha`). Comment events use `github-command`. Do not copy an in-repo `publish-dispatch` job. Neither uses MCP.
+A repo with product code gets GitHub lint + test + review. Add GitHub **build**
+when there is a compile or frontend bundle. Add **mirror** when a GitLab project
+exists. Add GitLab **publish** when there is a container. Add **deploy** only
+when GitLab (not GitOps) rolls the cluster.
 
-## Inputs (CI / mirror verify)
+Pages, Dependabot auto-approve, Kind e2e, and private GitHub Free repos stay
+local.
+
+## Sayagaki
+
+Copy `docs/examples/sayagaki-review.yml`. Pin `uses:` to `@main` until
+`sayagaki-v1`. Set `sayagaki_ref: ${{ vars.SAYAGAKI_REF || 'main' }}` on product
+callers (dogfood sayagaki hardcodes `main`). Org secret `SAYAGAKI_API_TOKEN`,
+org secret `SAYAGAKI_GH_APP_PRIVATE_KEY`, org variable
+`SAYAGAKI_URL=http://sayagaki.sayagaki.svc.cluster.local`.
+
+Review talks to the hosted Sayagaki HTTP API (`POST /v1/review`). Publish talks
+to GitHub REST + GraphQL via `sayagaki github-publish`. Comment events use
+`github-command`. Do not copy an in-repo `publish-dispatch` job.
+
+## Inputs (k8s lint)
 
 - `hadolint_dockerfile` (default `Dockerfile`)
-- `hadolint_dockerfile_secondary` (default empty; set e.g. `Dockerfile.staging` for Windrose)
+- `hadolint_dockerfile_secondary` (default empty)
 - `hadolint_failure_threshold` (default `error`)
-- `markdownlint_config`, `yamllint_config` (defaults match game-server repos)
-- `kustomize_path` (default `deploy`; set empty string to skip)
-
-## Adding a new consumer repo
-
-1. Copy `.markdownlint.jsonc` / `.yamllint.yml` patterns from an existing game server repo (or override via inputs).
-2. Add a workflow that `uses:` the reusable workflow with `secrets: inherit` where needed.
-3. For mirrors, pass `gitlab_mirror_path` and ensure `GITLAB_TOKEN` exists on the caller repo.
+- `markdownlint_config`, `yamllint_config`
+- `kustomize_path` (default `deploy`; empty skips)
 
 ## License
 

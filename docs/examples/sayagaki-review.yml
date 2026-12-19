@@ -20,10 +20,9 @@
 #
 # `wait_for` is comma-separated GitHub check names (the job name from
 # `gh pr checks`). Hosted review waits until those succeed. Empty skips the
-# wait. Do not include the Sayagaki job. Examples:
-#   cargo build --release
-#   make verify
-#   npm test
+# wait. Do not include the Sayagaki job. Empty skips the wait. After a
+# reusable language workflow, titles are prefixed with the caller job id,
+# e.g. go / lint, go / test
 # Callers must also grant `checks: read` (and `actions: read`) so the gate
 # can list check runs. Comment commands skip the wait.
 

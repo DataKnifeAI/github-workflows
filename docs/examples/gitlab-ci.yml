@@ -1,0 +1,14 @@
+# Copy to `.gitlab-ci.yml`. GitHub already ran lint/test/build.
+# Publish = Harbor image. Deploy = kubectl (omit if GitOps applies).
+
+include:
+  - project: dk-raas/dkai/devops/github-workflows
+    file:
+      - /gitlab/publish.yml
+      # - /gitlab/deploy.yml
+
+variables:
+  IMAGE_NAME: REPLACE
+  # DOCKERFILE: Dockerfile
+  # K8S_NAMESPACE: REPLACE
+  # DEPLOYMENT_NAME: REPLACE

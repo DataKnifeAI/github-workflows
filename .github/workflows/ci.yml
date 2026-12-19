@@ -1,0 +1,35 @@
+---
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  yaml:
+    uses: ./.github/workflows/yaml.yml
+    with:
+      paths: ".github/workflows/*.yml gitlab/*.yml"
+
+  gitlab-ci:
+    uses: ./.github/workflows/lint-gitlab-ci.yml
+    with:
+      path: gitlab/publish.yml gitlab/deploy.yml
+
+  catalog:
+    name: catalog
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 tests/test_catalog.py
+
+  mirror:
+    needs: [yaml, gitlab-ci, catalog]
+    uses: ./.github/workflows/mirror.yml
+    secrets: inherit
+    with:
+      gitlab_mirror_path: dk-raas/dkai/devops/github-workflows

@@ -1,17 +1,16 @@
 ---
-# Reusable: one Verify job for game-server-style repos (Docker + Kustomize + scripts).
-name: Reusable game server CI
+# Compatibility alias. New callers use lint-k8s.yml.
+# Relative uses: so a @v1 pin of this file still runs the same commit.
+name: Lint k8s
 
 on:
   workflow_call:
     inputs:
       hadolint_dockerfile:
-        description: Primary Dockerfile path
         type: string
         required: false
         default: Dockerfile
       hadolint_dockerfile_secondary:
-        description: Second Dockerfile path; empty skips
         type: string
         required: false
         default: ""
@@ -37,18 +36,11 @@ permissions:
 
 jobs:
   verify:
-    name: Verify
-    runs-on: ubuntu-latest
-    steps:
-      - name: Checkout
-        uses: actions/checkout@v4
-
-      - name: Verify (shell, Docker, Markdown, YAML, Kustomize)
-        uses: DataKnifeAI/github-workflows/.github/actions/verify-game-server@v1
-        with:
-          hadolint_failure_threshold: ${{ inputs.hadolint_failure_threshold }}
-          hadolint_dockerfile: ${{ inputs.hadolint_dockerfile }}
-          hadolint_dockerfile_secondary: ${{ inputs.hadolint_dockerfile_secondary }}
-          markdownlint_config: ${{ inputs.markdownlint_config }}
-          yamllint_config: ${{ inputs.yamllint_config }}
-          kustomize_path: ${{ inputs.kustomize_path }}
+    uses: ./.github/workflows/lint-k8s.yml
+    with:
+      hadolint_dockerfile: ${{ inputs.hadolint_dockerfile }}
+      hadolint_dockerfile_secondary: ${{ inputs.hadolint_dockerfile_secondary }}
+      hadolint_failure_threshold: ${{ inputs.hadolint_failure_threshold }}
+      markdownlint_config: ${{ inputs.markdownlint_config }}
+      yamllint_config: ${{ inputs.yamllint_config }}
+      kustomize_path: ${{ inputs.kustomize_path }}

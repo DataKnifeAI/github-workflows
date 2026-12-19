@@ -1,0 +1,82 @@
+---
+# GitHub: lint, test, frontend/package build. Docker is GitLab.
+name: Node
+
+on:
+  workflow_call:
+    inputs:
+      lint:
+        type: boolean
+        required: false
+        default: true
+      test:
+        type: boolean
+        required: false
+        default: true
+      build:
+        type: boolean
+        required: false
+        default: true
+      node_version:
+        type: string
+        required: false
+        default: "20"
+      install_command:
+        type: string
+        required: false
+        default: npm ci
+      lint_command:
+        type: string
+        required: false
+        default: npm run lint
+      test_command:
+        type: string
+        required: false
+        default: npm test
+      build_command:
+        type: string
+        required: false
+        default: npm run build
+
+permissions:
+  contents: read
+
+jobs:
+  lint:
+    name: lint
+    if: ${{ inputs.lint }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ inputs.node_version }}
+          cache: npm
+      - run: ${{ inputs.install_command }}
+      - run: ${{ inputs.lint_command }}
+
+  test:
+    name: test
+    if: ${{ inputs.test }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ inputs.node_version }}
+          cache: npm
+      - run: ${{ inputs.install_command }}
+      - run: ${{ inputs.test_command }}
+
+  build:
+    name: build
+    if: ${{ inputs.build }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ inputs.node_version }}
+          cache: npm
+      - run: ${{ inputs.install_command }}
+      - run: ${{ inputs.build_command }}

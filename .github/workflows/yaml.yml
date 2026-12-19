@@ -1,0 +1,48 @@
+---
+# GitHub: fail on invalid YAML. Duplicate GitLab keys use lint-gitlab-ci.yml.
+name: YAML
+
+on:
+  workflow_call:
+    inputs:
+      paths:
+        description: Space-separated files or globs
+        type: string
+        required: false
+        default: ".github/workflows/*.yml .gitlab-ci.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  lint:
+    name: lint
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install yamllint
+        run: pipx install yamllint
+      - name: yamllint
+        env:
+          PATHS: ${{ inputs.paths }}
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import glob, os, sys
+          paths = os.environ["PATHS"].split()
+          files = []
+          for pat in paths:
+              files.extend(p for p in glob.glob(pat) if os.path.isfile(p))
+          if not files:
+              print("no YAML files matched:", os.environ["PATHS"], file=sys.stderr)
+              sys.exit(1)
+          os.execvp(
+              "yamllint",
+              [
+                  "yamllint",
+                  "-d",
+                  "{extends: default, rules: {line-length: disable, document-start: disable, truthy: disable}}",
+                  *files,
+              ],
+          )
+          PY
