@@ -1,7 +1,11 @@
 # DataKnife GitHub workflows
 
-![Reusable GitHub Actions workflows](docs/assets/github-workflows-hero.jpg)
+> **Frozen.** New catalog is **[sunobe](https://github.com/DataKnifeAI/sunobe)**
+> (素延べ — the drawn-out bar). GitLab include home:
+> `dk-raas/dkai/devops/sunobe`. Keep `uses: DataKnifeAI/github-workflows@…`
+> until that family migrates. Do not add short-named workflows here.
 
+![Reusable GitHub Actions workflows](docs/assets/github-workflows-hero.jpg)
 
 Reusable **workflows** (`workflow_call`) and a **composite action** shared across DataKnife repositories (game server containers, GitLab mirrors, security scans, GitLab CI lint).
 
