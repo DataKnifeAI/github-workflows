@@ -9,7 +9,7 @@ on:
         description: Space-separated files or globs
         type: string
         required: false
-        default: ".github/workflows/*.yml .gitlab-ci.yml"
+        default: ".github/workflows/*.yml"
 
 permissions:
   contents: read

@@ -36,8 +36,8 @@ permissions:
   contents: read
 
 jobs:
-  lint:
-    name: lint
+  verify:
+    name: Verify
     runs-on: ubuntu-latest
     steps:
       - name: Checkout

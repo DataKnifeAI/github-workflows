@@ -13,7 +13,7 @@ jobs:
   yaml:
     uses: ./.github/workflows/yaml.yml
     with:
-      paths: ".github/workflows/*.yml gitlab/*.yml"
+      paths: ".github/workflows/*.yml gitlab/*.yml docs/examples/*.yml"
 
   gitlab-ci:
     uses: ./.github/workflows/lint-gitlab-ci.yml
